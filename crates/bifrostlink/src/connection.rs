@@ -1,6 +1,6 @@
 use bytes::Bytes;
 use tokio::sync::mpsc::UnboundedSender as Sender;
-use tracing::warn;
+use tracing::{debug, warn};
 
 use crate::{event::RootEvent, util::AbortOnDrop, AddressT, Port};
 
@@ -36,7 +36,7 @@ impl<Address: AddressT> Connection<Address> {
 					break;
 				}
 			}
-			warn!("port data ended");
+			debug!("port data ended");
 			if let Err(e) = output.send(
 				ConnectionEnding {
 					from: packet_source,
