@@ -9,7 +9,9 @@ use crate::callback::request::RequestHandler;
 use crate::connection::{Connection, ConnectionMessage};
 use crate::error::{ErrorT, ListenerForYourRequestHasBeenDeadError, ResponseError};
 use crate::event::RootEvent;
-use crate::internal_handlers::{AddForwarded, CancelRequest, RemoveForwarded, ResourceDropped};
+use crate::internal_handlers::{
+	AddForwarded, CancelRequest, RemoveForwarded, ResourceDropped, UpdatedForwardedRtt,
+};
 use crate::packet::{OpaquePacketWrapper, OutgoingMessage, RequestId};
 use crate::resource::{self, Cleanup, ResourceId};
 // use crate::polling::notification::OpaquePollingNotification;
@@ -939,6 +941,37 @@ where
 						handle.abort();
 					}
 
+					Ok(())
+				}
+			}
+		});
+
+		rpc.register_blocking_notification_handler({
+			let inner = inner.clone();
+			move |source: C::Address, remove: RemoveForwarded<C::Address>| {
+				let inner = inner.clone();
+				async move {
+					let mut inner = inner.write().expect("write");
+					if !inner.connections.iter().any(|c| c.address == source) {
+						debug!("connection is not direct: {source:?} -> removed {:?}", remove.to);
+						return Ok(());
+					}
+					inner.set.dec(remove.to, Via::Address(source));
+					Ok(())
+				}
+			}
+		});
+		rpc.register_blocking_notification_handler({
+			let inner = inner.clone();
+			move |source: C::Address, updated: UpdatedForwardedRtt<C::Address>| {
+				let inner = inner.clone();
+				async move {
+					let mut inner = inner.write().expect("write");
+					if !inner.connections.iter().any(|c| c.address == source) {
+						debug!("connection is not direct: {source:?} -> updated {:?}", updated.to);
+						return Ok(());
+					}
+					inner.set.update(updated.to, Via::Address(source), updated.rtt);
 					Ok(())
 				}
 			}
