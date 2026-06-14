@@ -953,7 +953,10 @@ where
 				async move {
 					let mut inner = inner.write().expect("write");
 					if !inner.connections.iter().any(|c| c.address == source) {
-						debug!("connection is not direct: {source:?} -> removed {:?}", remove.to);
+						debug!(
+							"connection is not direct: {source:?} -> removed {:?}",
+							remove.to
+						);
 						return Ok(());
 					}
 					inner.set.dec(remove.to, Via::Address(source));
@@ -968,10 +971,15 @@ where
 				async move {
 					let mut inner = inner.write().expect("write");
 					if !inner.connections.iter().any(|c| c.address == source) {
-						debug!("connection is not direct: {source:?} -> updated {:?}", updated.to);
+						debug!(
+							"connection is not direct: {source:?} -> updated {:?}",
+							updated.to
+						);
 						return Ok(());
 					}
-					inner.set.update(updated.to, Via::Address(source), updated.rtt);
+					inner
+						.set
+						.update(updated.to, Via::Address(source), updated.rtt);
 					Ok(())
 				}
 			}

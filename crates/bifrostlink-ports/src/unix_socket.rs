@@ -3,10 +3,20 @@ use std::io;
 use bifrostlink::Port;
 use bytes::{Bytes, BytesMut};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::join;
 use tokio::net::unix::{ReadHalf, WriteHalf};
 use tokio::net::UnixStream;
-use tracing::error;
+use tokio::select;
+use tracing::{debug, error};
+
+fn is_clean_end(e: &io::Error) -> bool {
+	matches!(
+		e.kind(),
+		io::ErrorKind::UnexpectedEof
+			| io::ErrorKind::BrokenPipe
+			| io::ErrorKind::ConnectionReset
+			| io::ErrorKind::ConnectionAborted
+	)
+}
 
 async fn read_bytes(srx: &mut ReadHalf<'_>) -> io::Result<BytesMut> {
 	let len = srx.read_u32().await?;
@@ -38,22 +48,33 @@ pub fn from_socket(mut socket: UnixStream) -> Port {
 						}
 					}
 					Err(e) => {
-						error!("socket read failed: {e}");
+						if is_clean_end(&e) {
+							debug!("socket read ended: {e}");
+						} else {
+							error!("socket read failed: {e}");
+						}
 						break;
 					}
 				}
 			}
-			error!("input stream end")
+			debug!("input stream end");
 		};
 		let stx_task = async move {
 			while let Some(value) = rx.recv().await {
 				if let Err(e) = write_bytes(&mut stx, value).await {
-					error!("socket write failed: {e}");
+					if is_clean_end(&e) {
+						debug!("socket write ended: {e}");
+					} else {
+						error!("socket write failed: {e}");
+					}
 					break;
 				}
 			}
-			error!("output stream end")
+			debug!("output stream end");
 		};
-		join!(srx_task, stx_task);
+		select! {
+			_ = srx_task => {}
+			_ = stx_task => {}
+		}
 	})
 }
