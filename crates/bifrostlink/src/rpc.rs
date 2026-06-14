@@ -385,11 +385,11 @@ async fn handle_connection_message<C: Config>(inner: Rpc<C>, input: ConnectionMe
 		} => {
 			if !inner.read().expect("read").set.may_be_forwarder_for(
 				Via::Address(input.packet_source.clone()),
-				request_origin.clone(),
+				response_from.clone(),
 			) {
 				warn!(
 					"messages from {:?} can't be forwarded through {:?}",
-					request_origin, input.packet_source,
+					response_from, input.packet_source,
 				);
 				return;
 			}
