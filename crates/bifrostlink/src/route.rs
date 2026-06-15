@@ -4,10 +4,9 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize};
-use tokio::sync::mpsc::UnboundedSender as Sender;
 use tracing::warn;
 
-use crate::{event::RootEvent, AddressT};
+use crate::AddressT;
 
 #[derive(PartialEq, Eq, Clone, Hash, Debug)]
 pub enum Via<Address> {
@@ -79,7 +78,7 @@ impl<Address> AddressData<Address>
 where
 	Address: Clone + PartialEq,
 {
-	fn update_min_rtt(&mut self, for_address: Address, sender: &mut Sender<RootEvent<Address>>) {
+	fn update_min_rtt(&mut self, for_address: Address) -> Option<MinRttUpdated<Address>> {
 		let (via, rtt) = self
 			.via
 			.iter()
@@ -100,29 +99,21 @@ where
 		};
 
 		if old == &new {
-			return;
+			return None;
 		}
 
 		let only_first_updated = &old.rtt != rtt;
 		let only_second_updated = old.second_best.as_ref() != second_best;
 		let min_via_updated = &old.via != via;
 
-		if sender
-			.send(
-				MinRttUpdated {
-					for_address,
-					rtt: new.clone(),
-					first_changed: only_first_updated || min_via_updated,
-					second_changed: only_second_updated || min_via_updated,
-				}
-				.into(),
-			)
-			.is_err()
-		{
-			warn!("no handlers for min rtt update")
-		}
+		self.min_rtt = new.clone();
 
-		self.min_rtt = new;
+		Some(MinRttUpdated {
+			for_address,
+			rtt: new,
+			first_changed: only_first_updated || min_via_updated,
+			second_changed: only_second_updated || min_via_updated,
+		})
 	}
 }
 
@@ -158,22 +149,36 @@ where
 pub struct RouteSet<Address> {
 	routes: HashMap<Address, AddressData<Address>>,
 	inverse: InverseRouteSet<Address>,
-	event: Sender<RootEvent<Address>>,
+}
+
+pub enum RouteSetInc<Address> {
+	First(ConnectionAdded<Address>),
+	Second {
+		seconded: Option<ViaListSeconded<Address>>,
+		rtt: Option<MinRttUpdated<Address>>,
+	},
+}
+pub enum RouteSetDec<Address> {
+	Second {
+		unseconded: Option<ViaListUnseconded<Address>>,
+		rtt: Option<MinRttUpdated<Address>>,
+	},
+	First(ConnectionRemoved<Address>),
 }
 
 impl<Address> RouteSet<Address>
 where
 	Address: AddressT,
 {
-	pub fn new(tx: Sender<RootEvent<Address>>) -> Self {
+	pub fn new() -> Self {
 		Self {
 			routes: Default::default(),
 			inverse: Default::default(),
-			event: tx,
 		}
 	}
-	pub fn inc(&mut self, address: Address, via: Via<Address>, rtt: Rtt) {
-		match self.routes.entry(address.clone()) {
+	#[must_use]
+	pub fn inc(&mut self, address: Address, via: Via<Address>, rtt: Rtt) -> RouteSetInc<Address> {
+		let r = match self.routes.entry(address.clone()) {
 			Entry::Occupied(mut v) => {
 				let data = v.get_mut();
 				let seconded_initial = (data.via.len() == 1).then(|| {
@@ -183,29 +188,26 @@ where
 				{
 					let Entry::Vacant(via) = data.via.entry(via.clone()) else {
 						warn!("added duplicate connection: {address:?} via {via:?}");
-						return;
+						return RouteSetInc::Second {
+							seconded: None,
+							rtt: None,
+						};
 					};
 					via.insert(rtt);
 				}
-				if let Some((initial_via, initial_rtt)) = seconded_initial {
-					if self
-						.event
-						.send(
-							ViaListSeconded {
-								for_connection: address.clone(),
-								initial_via: initial_via.clone(),
-								added_via: via.clone(),
-								rtt: rtt.min(initial_rtt),
-							}
-							.into(),
-						)
-						.is_err()
-					{
-						warn!("no listener for ViaListSeconded")
-					}
-				}
+				let seconded = if let Some((initial_via, initial_rtt)) = seconded_initial {
+					Some(ViaListSeconded {
+						for_connection: address.clone(),
+						initial_via: initial_via.clone(),
+						added_via: via.clone(),
+						rtt: rtt.min(initial_rtt),
+					})
+				} else {
+					None
+				};
 				let via = v.key().clone();
-				v.get_mut().update_min_rtt(via, &mut self.event);
+				let rtt = v.get_mut().update_min_rtt(via);
+				RouteSetInc::Second { seconded, rtt }
 			}
 			Entry::Vacant(v) => {
 				v.insert(AddressData {
@@ -217,80 +219,71 @@ where
 						second_best: None,
 					},
 				});
-				if self
-					.event
-					.send(
-						ConnectionAdded {
-							to: address.clone(),
-							via: via.clone(),
-							rtt,
-						}
-						.into(),
-					)
-					.is_err()
-				{
-					warn!("no listener for ConnectionAdded")
-				}
+				RouteSetInc::First(ConnectionAdded {
+					to: address.clone(),
+					via: via.clone(),
+					rtt,
+				})
 			}
-		}
-		self.inverse.inc(via, address)
+		};
+		self.inverse.inc(via, address);
+		r
 	}
-	pub fn dec(&mut self, address: Address, via: Via<Address>) {
+	#[must_use]
+	pub fn dec(&mut self, address: Address, via: Via<Address>) -> RouteSetDec<Address> {
 		let Some(data) = self.routes.get_mut(&address) else {
 			warn!("removed unknown connection: {address:?} via {via:?} (there is no routes to the specified address)");
-			return;
+			return RouteSetDec::Second {
+				unseconded: None,
+				rtt: None,
+			};
 		};
 		if data.via.remove(&via).is_none() {
 			warn!("removed unknown connection: {address:?} via {via:?}");
-			return;
+			return RouteSetDec::Second {
+				unseconded: None,
+				rtt: None,
+			};
 		}
-		if data.via.is_empty() {
+		let r = if data.via.is_empty() {
 			self.routes.remove(&address);
-			if self
-				.event
-				.send(
-					ConnectionRemoved {
-						to: address.clone(),
-						via: via.clone(),
-					}
-					.into(),
-				)
-				.is_err()
-			{
-				warn!("no listener for ConnectionRemoved");
-			}
+			RouteSetDec::First(ConnectionRemoved {
+				to: address.clone(),
+				via: via.clone(),
+			})
 		} else {
-			if data.via.len() == 1 {
+			let unseconded = if data.via.len() == 1 {
 				let only_via = data.via.keys().next().expect("len == 1").clone();
-				if self
-					.event
-					.send(
-						ViaListUnseconded {
-							for_connection: address.clone(),
-							only_via,
-						}
-						.into(),
-					)
-					.is_err()
-				{
-					warn!("no listener for ConnectionRemoved");
-				}
-			}
-			data.update_min_rtt(address.clone(), &mut self.event);
-		}
-		self.inverse.dec(via, address)
+				Some(ViaListUnseconded {
+					for_connection: address.clone(),
+					only_via,
+				})
+			} else {
+				None
+			};
+			let rtt = data.update_min_rtt(address.clone());
+			RouteSetDec::Second { unseconded, rtt }
+		};
+		self.inverse.dec(via, address);
+		r
 	}
-	pub fn update(&mut self, address: Address, via: Via<Address>, rtt: Rtt) {
+	#[must_use]
+	pub fn update(
+		&mut self,
+		address: Address,
+		via: Via<Address>,
+		rtt: Rtt,
+	) -> Option<MinRttUpdated<Address>> {
 		let Some(data) = self.routes.get_mut(&address) else {
 			warn!("updated rtt for unknown connection");
-			return;
+			return None;
 		};
 		let Some(viartt) = data.via.get_mut(&via) else {
 			warn!("updated rtt for unknown connection");
-			return;
+			return None;
 		};
 		*viartt = rtt;
-		data.update_min_rtt(address, &mut self.event)
+		data.update_min_rtt(address)
 	}
 	pub fn has(&self, address: Address) -> bool {
 		self.routes.contains_key(&address)
@@ -331,10 +324,12 @@ where
 			.map(|(via, _)| via.clone())
 	}
 
-	pub fn on_add_direct_connection(&mut self, address: Address, rtt: Rtt) {
-		self.inc(address, Via::Direct, rtt);
+	#[must_use]
+	pub fn on_add_direct_connection(&mut self, address: Address, rtt: Rtt) -> RouteSetInc<Address> {
+		self.inc(address, Via::Direct, rtt)
 	}
-	pub fn on_remove_direct_connection(&mut self, address: Address) {
-		self.dec(address, Via::Direct);
+	#[must_use]
+	pub fn on_remove_direct_connection(&mut self, address: Address) -> RouteSetDec<Address> {
+		self.dec(address, Via::Direct)
 	}
 }

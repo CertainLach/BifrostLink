@@ -10,7 +10,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use tokio::sync::mpsc::UnboundedSender as Sender;
 
 use crate::event::RootEvent;
-use crate::internal_handlers::ResourceDropped;
+use crate::internal_handlers::{InternalNotification, ResourceDropped};
 use crate::{Config, ConfigExt};
 
 pub(crate) type Cleanup = Box<dyn FnOnce() + Send + Sync>;
@@ -170,26 +170,16 @@ pub(crate) fn drop_notifier<C: Config>(
 		let owner = owner.clone();
 		let tx = tx.clone();
 		Box::new(move || {
-			let _ = tx.send(C::encode_notification(me, owner, ResourceDropped { id }).into());
+			let _ = tx.send(
+				C::encode_notification(
+					me,
+					owner,
+					InternalNotification::<C::Address>::ResourceDropped(ResourceDropped { id }),
+				)
+				.into(),
+			);
 		}) as Cleanup
 	})
-}
-
-pub(crate) fn register_parked<Address>(
-	tx: &Sender<RootEvent<Address>>,
-	holder: Address,
-	parked: Vec<(ResourceId, Cleanup)>,
-) {
-	if parked.is_empty() {
-		return;
-	}
-	let _ = tx.send(
-		RegisterResources {
-			holder,
-			items: parked,
-		}
-		.into(),
-	);
 }
 
 #[cfg(test)]

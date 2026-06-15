@@ -1,10 +1,6 @@
 use crate::{
 	connection::{ConnectionEnding, ConnectionMessage},
 	packet::OutgoingMessage,
-	resource::RegisterResources,
-	route::{
-		ConnectionAdded, ConnectionRemoved, MinRttUpdated, ViaListSeconded, ViaListUnseconded,
-	},
 };
 
 pub enum RootEvent<Address> {
@@ -13,13 +9,7 @@ pub enum RootEvent<Address> {
 
 	OutgoingMessage(OutgoingMessage<Address>),
 
-	RegisterResources(RegisterResources<Address>),
-
-	MinRttUpdated(MinRttUpdated<Address>),
-	ViaListSeconded(ViaListSeconded<Address>),
-	ViaListUnseconded(ViaListUnseconded<Address>),
-	ConnectionAdded(ConnectionAdded<Address>),
-	ConnectionRemoved(ConnectionRemoved<Address>),
+	NotifyConnectionWaiters(Address),
 }
 macro_rules! fr {
     ($($ident:ident),+) => {$(
@@ -31,14 +21,4 @@ macro_rules! fr {
     )+};
 }
 
-fr!(
-	ConnectionMessage,
-	ConnectionEnding,
-	OutgoingMessage,
-	RegisterResources,
-	MinRttUpdated,
-	ViaListSeconded,
-	ViaListUnseconded,
-	ConnectionAdded,
-	ConnectionRemoved
-);
+fr!(ConnectionMessage, ConnectionEnding, OutgoingMessage);

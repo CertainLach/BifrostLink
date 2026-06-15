@@ -10,13 +10,17 @@ use crate::connection::{Connection, ConnectionMessage};
 use crate::error::{ErrorT, ListenerForYourRequestHasBeenDeadError, ResponseError};
 use crate::event::RootEvent;
 use crate::internal_handlers::{
-	AddForwarded, CancelRequest, RemoveForwarded, ResourceDropped, UpdatedForwardedRtt,
+	AddForwarded, CancelRequest, InternalNotification, RemoveForwarded, ResourceDropped,
+	UpdatedForwardedRtt,
 };
 use crate::packet::{OpaquePacketWrapper, OutgoingMessage, RequestId};
-use crate::resource::{self, Cleanup, ResourceId};
+use crate::resource::{self, Cleanup, RegisterResources, ResourceId};
 // use crate::polling::notification::OpaquePollingNotification;
 // use crate::polling::request::OpaquePollingRequest;
-use crate::route::{RouteSet, Rtt, Via};
+use crate::route::{
+	ConnectionAdded, ConnectionRemoved, MinRttUpdated, RouteSet, RouteSetDec, RouteSetInc, Rtt,
+	Via, ViaListSeconded, ViaListUnseconded,
+};
 use crate::util::AbortOnDrop;
 use crate::{
 	AddressT, Config, ConfigExt, IncomingNotification, IncomingRequest, Notification,
@@ -82,9 +86,9 @@ impl<C: Config> Drop for CancelRequestGuard<C> {
 			C::encode_notification(
 				self.me.clone(),
 				self.to.clone(),
-				CancelRequest {
+				InternalNotification::<C::Address>::CancelRequest(CancelRequest {
 					rid: self.rid.clone(),
-				},
+				}),
 			)
 			.into(),
 		);
@@ -129,7 +133,7 @@ impl<C: Config> RpcInner<C> {
 				request: C::EncodedData,
 				rid: &RequestId,
 				respond_to: C::Address,
-			) -> OutgoingMessage<C::Address> {
+			) -> (OutgoingMessage<C::Address>, RegisterResources<C::Address>) {
 				let make = resource::drop_notifier::<C>(
 					self.me.clone(),
 					packet_source.clone(),
@@ -138,11 +142,17 @@ impl<C: Config> RpcInner<C> {
 				let request = match resource::with_decode(make, || C::decode_data(request)) {
 					Ok(v) => v,
 					Err(e) => {
-						return C::encode_error_response(
-							rid.to_owned(),
-							self.me.clone(),
-							respond_to,
-							format!("failed to parse request: {e}"),
+						return (
+							C::encode_error_response(
+								rid.to_owned(),
+								self.me.clone(),
+								respond_to.clone(),
+								format!("failed to parse request: {e}"),
+							),
+							RegisterResources {
+								holder: respond_to,
+								items: vec![],
+							},
 						);
 					}
 				};
@@ -156,15 +166,26 @@ impl<C: Config> RpcInner<C> {
 								response,
 							)
 						});
-						resource::register_parked(&self.tx, respond_to, parked);
-						return msg;
+						return (
+							msg,
+							RegisterResources {
+								holder: respond_to,
+								items: parked,
+							},
+						);
 					}
 					Err(e) => {
-						return C::encode_error_response(
-							rid.to_owned(),
-							self.me.clone(),
-							respond_to,
-							e.into().0,
+						return (
+							C::encode_error_response(
+								rid.to_owned(),
+								self.me.clone(),
+								respond_to.clone(),
+								e.into().0,
+							),
+							RegisterResources {
+								holder: respond_to,
+								items: vec![],
+							},
 						)
 					}
 				}
@@ -183,7 +204,6 @@ impl<C: Config> RpcInner<C> {
 		};
 	}
 	fn register_notification_handler<
-		'r,
 		R: Notification + 'static + DeserializeOwned,
 		H: AsyncFn2<C::Address, R, Output = Result<(), C::Error>> + Sync + Send + 'static,
 	>(
@@ -193,6 +213,7 @@ impl<C: Config> RpcInner<C> {
 	) where
 		for<'a> H::OutputFuture: Send,
 	{
+		assert_ne!(R::name(), 0, "notification id 0 is reserved");
 		struct CallbackNotificationHandler<C: Config, R, H> {
 			blocking: bool,
 			me: C::Address,
@@ -256,7 +277,10 @@ impl<C: Config> RpcInner<C> {
 			return;
 		};
 		self.connections.remove(pos);
-		self.set.on_remove_direct_connection(to);
+		{
+			let dec = self.set.on_remove_direct_connection(to);
+			self.on_route_set_dec(dec);
+		}
 	}
 	fn forwarder_for(
 		&self,
@@ -272,13 +296,14 @@ impl<C: Config> RpcInner<C> {
 			.iter()
 			.find(|connection| connection.address == target)
 	}
-	fn notify<T: OutgoingNotification>(&self, to: C::Address, notification: T) {
+	fn notify<T: OutgoingNotification>(&mut self, to: C::Address, notification: T) {
 		let (msg, parked) = resource::with_encode(|| {
 			C::encode_notification(self.me.clone(), to.clone(), notification)
 		});
-		// Register before the message so a returning ResourceDropped can never
-		// race ahead of the registration (same event channel, FIFO).
-		resource::register_parked(&self.tx, to, parked);
+		self.handle_register_resources(RegisterResources {
+			holder: to,
+			items: parked,
+		});
 		self.tx.send(msg.into()).expect("not closed");
 	}
 
@@ -347,7 +372,10 @@ impl<C: Config> RpcInner<C> {
 			return;
 		}
 
-		self.set.on_add_direct_connection(to.clone(), rtt);
+		{
+			let inc = self.set.on_add_direct_connection(to.clone(), rtt);
+			self.on_route_set_inc(inc);
+		}
 
 		let connection = Connection::new(to.clone(), port, self.tx.clone());
 		self.connections.push(connection);
@@ -361,7 +389,244 @@ impl<C: Config> RpcInner<C> {
 			} else {
 				min_rtt.rtt
 			};
-			self.notify(to.clone(), &AddForwarded { to: route, rtt })
+			self.notify(
+				to.clone(),
+				InternalNotification::AddForwarded(AddForwarded { to: route, rtt }),
+			)
+		}
+	}
+
+	fn on_route_set_inc(&mut self, inc: RouteSetInc<C::Address>) {
+		match inc {
+			RouteSetInc::First(connection_added) => {
+				self.on_connection_added(connection_added);
+			}
+			RouteSetInc::Second { seconded, rtt } => {
+				if let Some(seconded) = seconded {
+					self.on_via_list_seconded(seconded);
+				}
+				if let Some(rtt) = rtt {
+					self.on_min_rtt_update(rtt);
+				}
+			}
+		}
+	}
+	fn on_route_set_dec(&mut self, dec: RouteSetDec<C::Address>) {
+		match dec {
+			RouteSetDec::Second { unseconded, rtt } => {
+				if let Some(unseconded) = unseconded {
+					self.on_via_list_unseconded(unseconded);
+				}
+				if let Some(rtt) = rtt {
+					self.on_min_rtt_update(rtt);
+				}
+			}
+			RouteSetDec::First(connection_removed) => {
+				self.on_connection_removed(connection_removed);
+			}
+		}
+	}
+	fn on_connection_added(&mut self, added: ConnectionAdded<C::Address>) {
+		self.tx
+			.send(RootEvent::NotifyConnectionWaiters(added.to.clone()))
+			.expect("not closed");
+
+		let mut addresses = Vec::new();
+		for connection in self.connections.iter_mut() {
+			if added.to == connection.address {
+				continue;
+			}
+			if added.via == Via::Address(connection.address.clone()) {
+				continue;
+			}
+			addresses.push(connection.address.clone());
+		}
+		for addr in addresses {
+			self.notify(
+				addr,
+				InternalNotification::AddForwarded(AddForwarded {
+					to: added.to.clone(),
+					rtt: added.rtt,
+				}),
+			)
+		}
+	}
+	fn on_connection_removed(&mut self, removed: ConnectionRemoved<C::Address>) {
+		let cleanups: Vec<Cleanup> = {
+			let dead: Vec<ResourceId> = self
+				.resources
+				.iter()
+				.filter(|(_, (holder, _))| *holder == removed.to)
+				.map(|(id, _)| *id)
+				.collect();
+			dead.into_iter()
+				.filter_map(|id| self.resources.remove(&id).map(|(_, c)| c))
+				.collect()
+		};
+		for cleanup in cleanups {
+			cleanup();
+		}
+		let mut addressed = Vec::new();
+		for connection in self.connections.iter_mut() {
+			if removed.to == connection.address {
+				continue;
+			}
+			if removed.via == Via::Address(connection.address.clone()) {
+				continue;
+			}
+			addressed.push(connection.address.clone());
+		}
+		for addr in addressed {
+			self.notify(
+				addr,
+				InternalNotification::RemoveForwarded(RemoveForwarded {
+					to: removed.to.clone(),
+				}),
+			)
+		}
+	}
+	fn on_via_list_seconded(&mut self, seconded: ViaListSeconded<C::Address>) {
+		let mut addresses = Vec::new();
+		for connection in self.connections.iter_mut() {
+			if seconded.initial_via != Via::Address(connection.address.clone()) {
+				continue;
+			}
+			addresses.push(connection.address.clone());
+		}
+		for addr in addresses {
+			self.notify(
+				addr,
+				InternalNotification::AddForwarded(AddForwarded {
+					to: seconded.for_connection.clone(),
+					rtt: seconded.rtt,
+				}),
+			)
+		}
+	}
+	fn on_via_list_unseconded(&mut self, unseconded: ViaListUnseconded<C::Address>) {
+		let mut addresses = Vec::new();
+		for connection in self.connections.iter_mut() {
+			if unseconded.only_via != Via::Address(connection.address.clone()) {
+				continue;
+			}
+			addresses.push(connection.address.clone());
+		}
+		for addr in addresses {
+			self.notify(
+				addr,
+				InternalNotification::RemoveForwarded(RemoveForwarded {
+					to: unseconded.for_connection.clone(),
+				}),
+			)
+		}
+	}
+	fn on_min_rtt_update(&mut self, updated: MinRttUpdated<C::Address>) {
+		let mut addresses = Vec::new();
+		for connection in self.connections.iter_mut() {
+			let Some(update) = updated.update_for(connection.address.clone()) else {
+				continue;
+			};
+			addresses.push((connection.address.clone(), update));
+		}
+		for (target, update) in addresses {
+			self.notify(target, InternalNotification::UpdateForwardedRtt(update));
+		}
+	}
+
+	fn received_add_forwarded(&mut self, source: C::Address, add: AddForwarded<C::Address>) {
+		if !self.connections.iter().any(|c| c.address == source) {
+			debug!("connection is not direct: {source:?} -> {add:?}");
+			return;
+		}
+		{
+			let inc = self.set.inc(add.to, Via::Address(source), add.rtt);
+			self.on_route_set_inc(inc);
+		}
+	}
+	fn received_remove_forwarded(
+		&mut self,
+		source: C::Address,
+		remove: RemoveForwarded<C::Address>,
+	) {
+		if !self.connections.iter().any(|c| c.address == source) {
+			debug!(
+				"connection is not direct: {source:?} -> removed {:?}",
+				remove.to
+			);
+			return;
+		}
+		{
+			let dec = self.set.dec(remove.to, Via::Address(source));
+			self.on_route_set_dec(dec);
+		}
+	}
+	fn received_updated_forwarded_rtt(
+		&mut self,
+		source: C::Address,
+		updated: UpdatedForwardedRtt<C::Address>,
+	) {
+		if !self.connections.iter().any(|c| c.address == source) {
+			debug!(
+				"connection is not direct: {source:?} -> updated {:?}",
+				updated.to
+			);
+			return;
+		}
+		if let Some(rtt) = self
+			.set
+			.update(updated.to, Via::Address(source), updated.rtt)
+		{
+			self.on_min_rtt_update(rtt);
+		}
+	}
+	fn received_cancel_request(&mut self, source: C::Address, cancel: CancelRequest) {
+		if let Some(handle) = self.running_requests.remove(&(source, cancel.rid)) {
+			handle.abort();
+		}
+	}
+	fn received_resource_dropped(&mut self, source: C::Address, dropped: ResourceDropped) {
+		let cleanup = {
+			match self.resources.remove(&dropped.id) {
+				Some((holder, cleanup)) if holder == source => Some(cleanup),
+				Some((holder, cleanup)) => {
+					self.resources.insert(dropped.id, (holder, cleanup));
+					warn!("ResourceDropped from non-holder {source:?}");
+					None
+				}
+				None => None,
+			}
+		};
+		if let Some(cleanup) = cleanup {
+			cleanup();
+		}
+	}
+
+	fn handle_internal_notification(
+		&mut self,
+		source: C::Address,
+		internal: InternalNotification<C::Address>,
+	) {
+		match internal {
+			InternalNotification::AddForwarded(add_forwarded) => {
+				self.received_add_forwarded(source, add_forwarded)
+			}
+			InternalNotification::RemoveForwarded(remove_forwarded) => {
+				self.received_remove_forwarded(source, remove_forwarded);
+			}
+			InternalNotification::UpdateForwardedRtt(updated_forwarded_rtt) => {
+				self.received_updated_forwarded_rtt(source, updated_forwarded_rtt);
+			}
+			InternalNotification::CancelRequest(cancel_request) => {
+				self.received_cancel_request(source, cancel_request);
+			}
+			InternalNotification::ResourceDropped(resource_dropped) => {
+				self.received_resource_dropped(source, resource_dropped);
+			}
+		}
+	}
+	pub fn handle_register_resources(&mut self, reg: RegisterResources<C::Address>) {
+		for (id, cleanup) in reg.items {
+			self.resources.insert(id, (reg.holder.clone(), cleanup));
 		}
 	}
 }
@@ -458,17 +723,16 @@ async fn handle_connection_message<C: Config>(inner: Rpc<C>, input: ConnectionMe
 							let rid = rid.clone();
 							let sender = sender.clone();
 							async move {
-								let response_msg = handler
+								let (response_msg, resources) = handler
 									.handle(sender.clone(), data, &response.rid, sender.clone())
 									.await;
 								if tx.send(response_msg.into()).is_err() {
 									warn!("failed to send response");
 								};
-								inner
-									.write()
-									.expect("write")
-									.running_requests
-									.remove(&(sender, rid));
+								let mut inner = inner.write().expect("write");
+
+								inner.running_requests.remove(&(sender, rid));
+								inner.handle_register_resources(resources);
 							}
 						});
 						if cancel_safe {
@@ -543,6 +807,14 @@ async fn handle_connection_message<C: Config>(inner: Rpc<C>, input: ConnectionMe
 							warn!("failed to send response");
 						};
 					}
+				} else if *request == 0 {
+					let Ok(internal) = C::decode_data::<InternalNotification<C::Address>>(data)
+					else {
+						warn!("received malformed internal notification from {sender:?}");
+						return;
+					};
+					let mut write = inner.write().expect("write");
+					write.handle_internal_notification(sender.clone(), internal);
 				} else {
 					let (
 						notification_handler,
@@ -730,7 +1002,7 @@ where
 		let (etx, mut erx) = unbounded_channel();
 		let (connection_tx, _) = broadcast::channel(1000);
 		let connection_tx2 = connection_tx.clone();
-		let set = RouteSet::new(etx.clone());
+		let set = RouteSet::new();
 
 		let (set_pending, get_pending) = tokio::sync::oneshot::channel();
 		let join_handle = tokio::spawn(async move {
@@ -738,6 +1010,11 @@ where
 				get_pending.await.map_err(|_| ()).expect("get pending");
 			while let Some(erx) = erx.recv().await {
 				match erx {
+					RootEvent::NotifyConnectionWaiters(addr) => {
+						if let Err(e) = connection_tx.send(addr) {
+							warn!("failed to notify about new connection: {e:?}")
+						}
+					}
 					RootEvent::ConnectionMessage(input) => {
 						handle_connection_message(
 							Rpc {
@@ -750,13 +1027,6 @@ where
 					RootEvent::ConnectionEnding(ending) => {
 						let mut inner = inner.write().expect("write");
 						inner.remove_direct(ending.from)
-					}
-
-					RootEvent::RegisterResources(reg) => {
-						let mut inner = inner.write().expect("write");
-						for (id, cleanup) in reg.items {
-							inner.resources.insert(id, (reg.holder.clone(), cleanup));
-						}
 					}
 
 					RootEvent::OutgoingMessage(out) => {
@@ -774,117 +1044,6 @@ where
 							warn!("failed to forward");
 							continue;
 						};
-					}
-
-					RootEvent::MinRttUpdated(updated) => {
-						let mut inner = inner.write().expect("write");
-						let mut addresses = Vec::new();
-						for connection in inner.connections.iter_mut() {
-							let Some(update) = updated.update_for(connection.address.clone())
-							else {
-								continue;
-							};
-							addresses.push((connection.address.clone(), update));
-						}
-						for (target, update) in addresses {
-							inner.notify(target, &update);
-						}
-					}
-					RootEvent::ViaListSeconded(seconded) => {
-						let mut inner = inner.write().expect("write");
-						let mut addresses = Vec::new();
-						for connection in inner.connections.iter_mut() {
-							if seconded.initial_via != Via::Address(connection.address.clone()) {
-								continue;
-							}
-							addresses.push(connection.address.clone());
-						}
-						for addr in addresses {
-							inner.notify(
-								addr,
-								&AddForwarded {
-									to: seconded.for_connection.clone(),
-									rtt: seconded.rtt,
-								},
-							)
-						}
-					}
-					RootEvent::ViaListUnseconded(seconded) => {
-						let mut inner = inner.write().expect("write");
-						let mut addresses = Vec::new();
-						for connection in inner.connections.iter_mut() {
-							if seconded.only_via != Via::Address(connection.address.clone()) {
-								continue;
-							}
-							addresses.push(connection.address.clone());
-						}
-						for addr in addresses {
-							inner.notify(
-								addr,
-								&RemoveForwarded {
-									to: seconded.for_connection.clone(),
-								},
-							)
-						}
-					}
-					RootEvent::ConnectionAdded(added) => {
-						let _ = connection_tx.send(added.to.clone());
-						let mut inner = inner.write().expect("write");
-						let mut addresses = Vec::new();
-						for connection in inner.connections.iter_mut() {
-							if added.to == connection.address {
-								continue;
-							}
-							if added.via == Via::Address(connection.address.clone()) {
-								continue;
-							}
-							addresses.push(connection.address.clone());
-						}
-						for addr in addresses {
-							inner.notify(
-								addr,
-								&AddForwarded {
-									to: added.to.clone(),
-									rtt: added.rtt,
-								},
-							)
-						}
-					}
-					RootEvent::ConnectionRemoved(removed) => {
-						let cleanups: Vec<Cleanup> = {
-							let mut inner = inner.write().expect("write");
-							let dead: Vec<ResourceId> = inner
-								.resources
-								.iter()
-								.filter(|(_, (holder, _))| *holder == removed.to)
-								.map(|(id, _)| *id)
-								.collect();
-							dead.into_iter()
-								.filter_map(|id| inner.resources.remove(&id).map(|(_, c)| c))
-								.collect()
-						};
-						for cleanup in cleanups {
-							cleanup();
-						}
-						let mut inner = inner.write().expect("write");
-						let mut addressed = Vec::new();
-						for connection in inner.connections.iter_mut() {
-							if removed.to == connection.address {
-								continue;
-							}
-							if removed.via == Via::Address(connection.address.clone()) {
-								continue;
-							}
-							addressed.push(connection.address.clone());
-						}
-						for addr in addressed {
-							inner.notify(
-								addr,
-								&RemoveForwarded {
-									to: removed.to.clone(),
-								},
-							)
-						}
 					}
 				}
 			}
@@ -911,106 +1070,9 @@ where
 			.send(inner.clone())
 			.map_err(|_| ())
 			.expect("set_pending");
-		let rpc = Self {
+		Self {
 			inner: inner.clone(),
-		};
-
-		rpc.register_blocking_notification_handler({
-			let inner = inner.clone();
-			move |source: C::Address, add: AddForwarded<C::Address>| {
-				let inner = inner.clone();
-				async move {
-					debug!("{source:?} added forwarded {add:?}");
-					let mut inner = inner.write().expect("read");
-					if !inner.connections.iter().any(|c| c.address == source) {
-						debug!("connection is not direct: {source:?} -> {add:?}");
-						return Ok(());
-					}
-					inner.set.inc(add.to, Via::Address(source), add.rtt);
-					Ok(())
-				}
-			}
-		});
-		rpc.register_blocking_notification_handler({
-			let inner = inner.clone();
-			move |source: C::Address, cancel: CancelRequest| {
-				let inner = inner.clone();
-				async move {
-					let mut inner = inner.write().expect("write");
-					if let Some(handle) = inner.running_requests.remove(&(source, cancel.rid)) {
-						handle.abort();
-					}
-
-					Ok(())
-				}
-			}
-		});
-
-		rpc.register_blocking_notification_handler({
-			let inner = inner.clone();
-			move |source: C::Address, remove: RemoveForwarded<C::Address>| {
-				let inner = inner.clone();
-				async move {
-					let mut inner = inner.write().expect("write");
-					if !inner.connections.iter().any(|c| c.address == source) {
-						debug!(
-							"connection is not direct: {source:?} -> removed {:?}",
-							remove.to
-						);
-						return Ok(());
-					}
-					inner.set.dec(remove.to, Via::Address(source));
-					Ok(())
-				}
-			}
-		});
-		rpc.register_blocking_notification_handler({
-			let inner = inner.clone();
-			move |source: C::Address, updated: UpdatedForwardedRtt<C::Address>| {
-				let inner = inner.clone();
-				async move {
-					let mut inner = inner.write().expect("write");
-					if !inner.connections.iter().any(|c| c.address == source) {
-						debug!(
-							"connection is not direct: {source:?} -> updated {:?}",
-							updated.to
-						);
-						return Ok(());
-					}
-					inner
-						.set
-						.update(updated.to, Via::Address(source), updated.rtt);
-					Ok(())
-				}
-			}
-		});
-
-		rpc.register_blocking_notification_handler({
-			let inner = inner.clone();
-			move |source: C::Address, dropped: ResourceDropped| {
-				let inner = inner.clone();
-				async move {
-					let cleanup = {
-						let mut inner = inner.write().expect("write");
-						match inner.resources.remove(&dropped.id) {
-							Some((holder, cleanup)) if holder == source => Some(cleanup),
-							Some((holder, cleanup)) => {
-								inner.resources.insert(dropped.id, (holder, cleanup));
-								warn!("ResourceDropped from non-holder {source:?}");
-								None
-							}
-							None => None,
-						}
-					};
-					if let Some(cleanup) = cleanup {
-						cleanup();
-					}
-					Ok(())
-				}
-			}
-		});
-
-		rpc
+		}
 	}
 	pub fn remove_direct(&self, to: C::Address) {
 		let mut inner = self.inner.write().expect("read");
@@ -1021,7 +1083,7 @@ where
 		inner.add_direct(to, port, rtt);
 	}
 	pub fn notify<T: OutgoingNotification>(&self, to: C::Address, notification: &T) {
-		let inner = self.inner.read().expect("read");
+		let mut inner = self.inner.write().expect("write");
 		inner.notify(to, notification)
 	}
 
