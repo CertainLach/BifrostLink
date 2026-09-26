@@ -29,5 +29,8 @@ tokio = { workspace = true, features = [
 ] }
 async_fn_traits.workspace = true
 
+[dev-dependencies]
+tokio = { workspace = true, features = ["time"] }
+
 [features]
 polling = []

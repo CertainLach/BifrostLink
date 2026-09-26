@@ -24,7 +24,7 @@ dependencies = [
 
 [[package]]
 name = "bifrostlink"
-version = "0.2.7"
+version = "0.2.8"
 dependencies = [
  "async-trait",
  "async_fn_traits",
@@ -40,7 +40,7 @@ dependencies = [
 
 [[package]]
 name = "bifrostlink-macros"
-version = "0.2.7"
+version = "0.2.8"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -49,7 +49,7 @@ dependencies = [
 
 [[package]]
 name = "bifrostlink-ports"
-version = "0.2.7"
+version = "0.2.8"
 dependencies = [
  "bifrostlink",
  "bytes",

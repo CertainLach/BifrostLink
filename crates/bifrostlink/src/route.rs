@@ -332,4 +332,10 @@ where
 	pub fn on_remove_direct_connection(&mut self, address: Address) -> RouteSetDec<Address> {
 		self.dec(address, Via::Direct)
 	}
+	pub fn forwarded_via(&self, via: Via<Address>) -> Vec<Address> {
+		self.inverse
+			.forwarded(via)
+			.map(|addrs| addrs.collect())
+			.unwrap_or_default()
+	}
 }

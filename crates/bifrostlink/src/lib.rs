@@ -37,6 +37,9 @@ pub mod error;
 
 pub mod declarative;
 
+#[cfg(test)]
+mod testing;
+
 // pub use polling::notification::PollingNotification;
 
 use self::error::ErrorT;

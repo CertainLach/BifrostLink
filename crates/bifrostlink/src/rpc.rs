@@ -1,5 +1,5 @@
 use std::collections::hash_map::Entry;
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::hash::Hash;
 use std::marker::PhantomData;
 use std::sync::{Arc, RwLock, Weak};
@@ -28,10 +28,12 @@ use crate::{
 };
 use async_fn_traits::AsyncFn2;
 use async_trait::async_trait;
+use bytes::Bytes;
 use futures::Future;
 use serde::Serialize;
 
 use serde::de::DeserializeOwned;
+use tokio::sync::mpsc::error::SendError;
 use tokio::sync::mpsc::unbounded_channel;
 use tokio::sync::mpsc::UnboundedSender as Sender;
 use tokio::sync::{broadcast, oneshot};
@@ -62,7 +64,11 @@ pub(crate) struct RpcInner<C: Config> {
 
 	/// C::Address is kept so we can drop resources on peer disconnection.
 	resources: HashMap<ResourceId, (C::Address, Cleanup)>,
+
+	parked: HashMap<C::Address, VecDeque<Bytes>>,
 }
+
+const PARKED_LIMIT: usize = 4096;
 
 pub struct CancelRequestGuard<C: Config> {
 	me: C::Address,
@@ -282,6 +288,28 @@ impl<C: Config> RpcInner<C> {
 			self.on_route_set_dec(dec);
 		}
 	}
+	/// Removes the direct connection to `to`, but only if its port is dead.
+	///
+	/// [`ConnectionEnding`] is queued by the connection pump and processed
+	/// asynchronously; if the connection was already replaced by a new one for
+	/// the same address, the stale event must not tear the replacement down.
+	fn remove_direct_dead(&mut self, to: C::Address)
+	where
+		C::Address: Hash + Eq + Clone,
+	{
+		let Some(pos) = self
+			.connections
+			.iter()
+			.position(|conn| conn.address == to && conn.sender.is_closed())
+		else {
+			return;
+		};
+		self.connections.remove(pos);
+		{
+			let dec = self.set.on_remove_direct_connection(to);
+			self.on_route_set_dec(dec);
+		}
+	}
 	fn forwarder_for(
 		&self,
 		address: C::Address,
@@ -295,6 +323,64 @@ impl<C: Config> RpcInner<C> {
 		self.connections
 			.iter()
 			.find(|connection| connection.address == target)
+	}
+	fn deliver(&mut self, to: C::Address, message: Bytes) {
+		let Some(sender) = self
+			.forwarder_for(to.clone(), &HashSet::new())
+			.map(|forwarder| forwarder.sender.clone())
+		else {
+			self.park(to, message);
+			return;
+		};
+		if !self.send_parked(&to, &sender) {
+			self.park(to, message);
+			return;
+		}
+		if let Err(SendError(message)) = sender.send(message) {
+			self.park(to, message);
+		}
+	}
+	fn flush_parked(&mut self, to: C::Address) {
+		if !self.parked.contains_key(&to) {
+			return;
+		}
+		let Some(sender) = self
+			.forwarder_for(to.clone(), &HashSet::new())
+			.map(|forwarder| forwarder.sender.clone())
+		else {
+			return;
+		};
+		self.send_parked(&to, &sender);
+	}
+	fn send_parked(&mut self, to: &C::Address, sender: &Sender<Bytes>) -> bool {
+		let Some(mut held) = self.parked.remove(to) else {
+			return true;
+		};
+		debug!(
+			"route to {to:?} appeared, sending {} held messages",
+			held.len()
+		);
+		while let Some(message) = held.pop_front() {
+			if let Err(SendError(message)) = sender.send(message) {
+				held.push_front(message);
+				self.parked.insert(to.clone(), held);
+				return false;
+			}
+		}
+		true
+	}
+	fn park(&mut self, to: C::Address, message: Bytes) {
+		let held = self.parked.entry(to.clone()).or_default();
+		if held.len() >= PARKED_LIMIT {
+			warn!(
+				"no route to {to:?} and {PARKED_LIMIT} messages already waiting for one, dropping"
+			);
+			return;
+		}
+		if held.is_empty() {
+			debug!("no route to {to:?}, holding messages until one appears");
+		}
+		held.push_back(message);
 	}
 	fn notify<T: OutgoingNotification>(&mut self, to: C::Address, notification: T) {
 		let (msg, parked) = resource::with_encode(|| {
@@ -452,6 +538,7 @@ impl<C: Config> RpcInner<C> {
 		}
 	}
 	fn on_connection_removed(&mut self, removed: ConnectionRemoved<C::Address>) {
+		self.responses.retain(|(to, _), _| *to != removed.to);
 		let cleanups: Vec<Cleanup> = {
 			let dead: Vec<ResourceId> = self
 				.resources
@@ -483,6 +570,11 @@ impl<C: Config> RpcInner<C> {
 					to: removed.to.clone(),
 				}),
 			)
+		}
+		let via = Via::Address(removed.to.clone());
+		for addr in self.set.forwarded_via(via.clone()) {
+			let dec = self.set.dec(addr, via.clone());
+			self.on_route_set_dec(dec);
 		}
 	}
 	fn on_via_list_seconded(&mut self, seconded: ViaListSeconded<C::Address>) {
@@ -999,7 +1091,7 @@ where
 		inner.register_notification_handler(handler, true)
 	}
 	pub fn new(me: C::Address) -> Self {
-		let (etx, mut erx) = unbounded_channel();
+		let (etx, mut erx) = unbounded_channel::<RootEvent<C::Address>>();
 		let (connection_tx, _) = broadcast::channel(1000);
 		let connection_tx2 = connection_tx.clone();
 		let set = RouteSet::new();
@@ -1011,6 +1103,7 @@ where
 			while let Some(erx) = erx.recv().await {
 				match erx {
 					RootEvent::NotifyConnectionWaiters(addr) => {
+						inner.write().expect("write").flush_parked(addr.clone());
 						if let Err(e) = connection_tx.send(addr) {
 							warn!("failed to notify about new connection: {e:?}")
 						}
@@ -1026,24 +1119,11 @@ where
 					}
 					RootEvent::ConnectionEnding(ending) => {
 						let mut inner = inner.write().expect("write");
-						inner.remove_direct(ending.from)
+						inner.remove_direct_dead(ending.from)
 					}
 
 					RootEvent::OutgoingMessage(out) => {
-						let inner = inner.read().expect("write");
-						let Some(forwarder) = inner.forwarder_for(out.to.clone(), &HashSet::new())
-						else {
-							warn!(
-								"no path found: {:?} {:?}",
-								out.to.clone(),
-								inner.connections
-							);
-							continue;
-						};
-						if forwarder.sender.send(out.message).is_err() {
-							warn!("failed to forward");
-							continue;
-						};
+						inner.write().expect("write").deliver(out.to, out.message);
 					}
 				}
 			}
@@ -1065,6 +1145,7 @@ where
 			connect_tx: connection_tx2,
 			last_request_id: Default::default(),
 			resources: Default::default(),
+			parked: Default::default(),
 		}));
 		set_pending
 			.send(inner.clone())
@@ -1143,3 +1224,105 @@ where
 }
 
 pub struct WaitError;
+
+#[cfg(test)]
+mod tests {
+	use std::time::Duration;
+
+	use serde::{Deserialize, Serialize};
+	use tokio::sync::mpsc::unbounded_channel;
+	use tokio::time::{sleep, timeout};
+
+	use crate::testing::{link, linked, TestConfig};
+	use crate::{notification, request, Rpc};
+
+	#[derive(Serialize, Deserialize)]
+	struct Ping(u64);
+	request!((0x3000) Ping => u64);
+
+	#[derive(Serialize, Deserialize)]
+	struct Seen(u64);
+	notification!((0x3001) Seen);
+
+	const WAIT: Duration = Duration::from_secs(5);
+
+	fn answering(rpc: &Rpc<TestConfig>) {
+		rpc.register_request_handler(false, |_src: u32, ping: Ping| async move { Ok(ping.0 + 1) });
+	}
+
+	#[tokio::test]
+	async fn request_waits_for_route() {
+		let a = Rpc::<TestConfig>::new(1);
+		let b = Rpc::<TestConfig>::new(2);
+		answering(&b);
+
+		let pending = tokio::spawn({
+			let a = a.clone();
+			async move { a.request(2, Ping(1)).await }
+		});
+		sleep(Duration::from_millis(50)).await;
+		assert!(!pending.is_finished());
+
+		link(&a, &b);
+		let answer = timeout(WAIT, pending)
+			.await
+			.expect("answered")
+			.expect("joined");
+		assert_eq!(answer.expect("response"), 2);
+	}
+
+	#[tokio::test]
+	async fn request_waits_for_reconnect() {
+		let (a, b) = linked();
+		answering(&b);
+		assert_eq!(a.request(2, Ping(1)).await.expect("response"), 2);
+
+		a.remove_direct(2);
+		b.remove_direct(1);
+		let pending = tokio::spawn({
+			let a = a.clone();
+			async move { a.request(2, Ping(5)).await }
+		});
+		sleep(Duration::from_millis(50)).await;
+		assert!(!pending.is_finished());
+
+		link(&a, &b);
+		let answer = timeout(WAIT, pending)
+			.await
+			.expect("answered")
+			.expect("joined");
+		assert_eq!(answer.expect("response"), 6);
+	}
+
+	#[tokio::test]
+	async fn held_messages_keep_order() {
+		let a = Rpc::<TestConfig>::new(1);
+		let b = Rpc::<TestConfig>::new(2);
+		let (tx, mut rx) = unbounded_channel();
+		b.register_blocking_notification_handler(move |_src: u32, seen: Seen| {
+			let tx = tx.clone();
+			async move {
+				let _ = tx.send(seen.0);
+				Ok(())
+			}
+		});
+
+		for i in 0..10 {
+			a.notify(2, &Seen(i));
+		}
+		sleep(Duration::from_millis(50)).await;
+		link(&a, &b);
+		a.notify(2, &Seen(10));
+
+		let mut got = Vec::new();
+		while got.len() < 11 {
+			got.push(
+				timeout(WAIT, rx.recv())
+					.await
+					.expect("delivered")
+					.expect("open"),
+			);
+		}
+		assert_eq!(got, (0..=10).collect::<Vec<_>>());
+	}
+}
