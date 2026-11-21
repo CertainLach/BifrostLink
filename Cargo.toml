@@ -27,7 +27,7 @@ proc-macro2 = "1.0.94"
 quote = "1.0.36"
 serde = "1.0.163"
 serde_json = "1.0.96"
-syn = "2.0.100"
+syn = "3"
 tokio = "1.39.2"
 tracing = "0.1.40"
 

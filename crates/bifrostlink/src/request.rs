@@ -18,6 +18,3 @@ pub trait IncomingRequest: Request {}
 impl<T> IncomingRequest for T where T: Request {}
 pub trait OutgoingRequest: Request {}
 impl<T> OutgoingRequest for T where T: Request {}
-
-#[derive(PartialEq, Eq, Hash, Debug)]
-pub(crate) struct ResponseId(pub String);
