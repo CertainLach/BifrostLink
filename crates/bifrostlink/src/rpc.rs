@@ -447,9 +447,15 @@ impl<C: Config> RpcInner<C> {
 			},
 		)
 	}
-	fn respond_with_error(&mut self, rid: RequestId, to: C::Address, error: &str) {
+	fn respond_with_error(
+		&mut self,
+		rid: RequestId,
+		from: C::Address,
+		to: C::Address,
+		error: &str,
+	) {
 		self.tx
-			.send(C::encode_error_response(rid, self.me.clone(), to, error).into())
+			.send(C::encode_error_response(rid, from, to, error).into())
 			.expect("not closed")
 	}
 	fn add_direct(&mut self, to: C::Address, port: Port, rtt: Rtt) {
@@ -957,6 +963,7 @@ async fn handle_connection_message<C: Config>(inner: Rpc<C>, input: ConnectionMe
 				if let Some(response) = response.clone() {
 					inner.respond_with_error(
 						response.rid,
+						receiver.clone(),
 						sender.clone(),
 						"could not forward message: no connection",
 					);
@@ -1231,8 +1238,9 @@ mod tests {
 	use tokio::sync::mpsc::unbounded_channel;
 	use tokio::time::{sleep, timeout};
 
+	use crate::route::Via;
 	use crate::testing::{link, linked, TestConfig};
-	use crate::{notification, request, Rpc};
+	use crate::{notification, request, Rpc, Rtt};
 
 	#[derive(Serialize, Deserialize)]
 	struct Ping(u64);
@@ -1322,5 +1330,31 @@ mod tests {
 			);
 		}
 		assert_eq!(got, (0..=10).collect::<Vec<_>>());
+	}
+
+	#[tokio::test]
+	async fn forward_failure_completes_the_right_request() {
+		let (x, n) = linked();
+		n.register_request_handler(false, |_src: u32, ping: Ping| async move {
+			sleep(Duration::from_millis(200)).await;
+			Ok(ping.0 + 1)
+		});
+		sleep(Duration::from_millis(50)).await;
+		{
+			let mut inner = x.inner.write().expect("write");
+			let inc = inner.set.inc(99, Via::Address(2), Rtt(0));
+			inner.on_route_set_inc(inc);
+		}
+		let to_n = tokio::spawn({
+			let x = x.clone();
+			async move { x.request(2, Ping(1)).await }
+		});
+		sleep(Duration::from_millis(20)).await;
+		let unreachable = timeout(WAIT, x.request(99, Ping(1)))
+			.await
+			.expect("forward failure reported");
+		assert!(unreachable.is_err());
+		let answer = timeout(WAIT, to_n).await.expect("answered").expect("joined");
+		assert_eq!(answer.expect("response"), 2);
 	}
 }
