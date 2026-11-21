@@ -99,4 +99,4 @@ pub struct ResponseTo {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Hash)]
-pub struct RequestId(pub usize);
+pub struct RequestId(pub u64);

@@ -55,9 +55,9 @@ pub(crate) struct RpcInner<C: Config> {
 	// 	HashMap<&'static str, Sender<OpaquePollingNotification<C>>>,
 	connect_tx: broadcast::Sender<C::Address>,
 
-	responses: HashMap<(C::Address, RequestId), oneshot::Sender<Result<C::EncodedData, C::Error>>>,
+	responses: HashMap<RequestId, PendingResponse<C>>,
 
-	last_request_id: HashMap<C::Address, usize>,
+	last_request_id: u64,
 
 	/// C::Address is kept so we can drop resources on peer disconnection.
 	resources: HashMap<ResourceId, (C::Address, Cleanup)>,
@@ -65,7 +65,13 @@ pub(crate) struct RpcInner<C: Config> {
 	parked: HashMap<C::Address, VecDeque<Bytes>>,
 }
 
+struct PendingResponse<C: Config> {
+	target: C::Address,
+	complete: oneshot::Sender<Result<C::EncodedData, C::Error>>,
+}
+
 const PARKED_LIMIT: usize = 4096;
+const MAX_REQUEST_ID: u64 = (1 << 53) - 1;
 
 pub struct CancelRequestGuard<C: Config> {
 	me: C::Address,
@@ -386,11 +392,18 @@ impl<C: Config> RpcInner<C> {
 		id: RequestId,
 		data: Result<C::EncodedData, C::Error>,
 	) {
-		let Some(pending) = self.responses.remove(&(from, id.clone())) else {
+		let Entry::Occupied(pending) = self.responses.entry(id.clone()) else {
 			warn!("completed already timed out request: {id:?}");
 			return;
 		};
-		if let Err(_e) = pending.send(data) {
+		if data.is_ok() && pending.get().target != from {
+			warn!(
+				"response to {id:?} came from {from:?} instead of {:?}",
+				pending.get().target
+			);
+			return;
+		}
+		if pending.remove().complete.send(data).is_err() {
 			warn!("failed to complete response");
 		};
 	}
@@ -409,13 +422,23 @@ impl<C: Config> RpcInner<C> {
 	where
 		T: OutgoingRequest + Serialize,
 	{
-		let last_request_id = self.last_request_id.entry(to.clone()).or_default();
-		*last_request_id += 1;
-		let id = RequestId(*last_request_id);
+		let id = loop {
+			self.last_request_id = self.last_request_id % MAX_REQUEST_ID + 1;
+			let id = RequestId(self.last_request_id);
+			if !self.responses.contains_key(&id) {
+				break id;
+			}
+		};
 
 		let (complete, pending) = oneshot::channel();
 		// TODO: If request target is dead, all the responses for it should be dropped.
-		self.responses.insert((to.clone(), id.clone()), complete);
+		self.responses.insert(
+			id.clone(),
+			PendingResponse {
+				target: to.clone(),
+				complete,
+			},
+		);
 		let (msg, parked) = resource::with_encode(|| {
 			C::encode_request(self.me.clone(), to.clone(), id.clone(), request)
 		});
@@ -434,15 +457,9 @@ impl<C: Config> RpcInner<C> {
 			},
 		)
 	}
-	fn respond_with_error(
-		&mut self,
-		rid: RequestId,
-		from: C::Address,
-		to: C::Address,
-		error: &str,
-	) {
+	fn respond_with_error(&mut self, rid: RequestId, to: C::Address, error: &str) {
 		self.tx
-			.send(C::encode_error_response(rid, from, to, error).into())
+			.send(C::encode_error_response(rid, self.me.clone(), to, error).into())
 			.expect("not closed")
 	}
 	fn add_direct(&mut self, to: C::Address, port: Port, rtt: Rtt) {
@@ -501,7 +518,7 @@ impl<C: Config> RpcInner<C> {
 		}
 	}
 	fn on_unreachable(&mut self, to: C::Address) {
-		self.responses.retain(|(target, _), _| *target != to);
+		self.responses.retain(|_, pending| pending.target != to);
 		let cleanups: Vec<Cleanup> = {
 			let dead: Vec<ResourceId> = self
 				.resources
@@ -824,7 +841,6 @@ async fn handle_connection_message<C: Config>(inner: Rpc<C>, input: ConnectionMe
 				if let Some(response) = response.clone() {
 					inner.respond_with_error(
 						response.rid,
-						receiver.clone(),
 						sender.clone(),
 						"could not forward message: no connection",
 					);
@@ -1099,8 +1115,13 @@ mod tests {
 	use tokio::sync::mpsc::unbounded_channel;
 	use tokio::time::{sleep, timeout};
 
-	use crate::testing::{link, linked, TestConfig};
-	use crate::{notification, request, Rpc, Rtt};
+	use bytes::Bytes;
+	use tokio::sync::mpsc::UnboundedReceiver;
+
+	use super::MAX_REQUEST_ID;
+	use crate::packet::{OpaquePacketWrapper, RequestId};
+	use crate::testing::{connect, link, linked, TestConfig};
+	use crate::{notification, request, Config, ConfigExt, Port, Rpc, Rtt};
 
 	#[derive(Serialize, Deserialize)]
 	struct Ping(u64);
@@ -1310,5 +1331,105 @@ mod tests {
 		assert_eq!(answer.expect("response"), 2);
 		sleep(SETTLE).await;
 		assert!(has(&user, 3) && has(&plugin, 1));
+	}
+
+	fn fake_peer(rpc: &Rpc<TestConfig>, address: u32) -> Port {
+		let (ours, theirs) = connect();
+		rpc.add_direct(address, ours, Rtt(0));
+		theirs
+	}
+	fn learn(rpc: &Rpc<TestConfig>, from: u32, to: u32, rtt: u32) {
+		let mut inner = rpc.inner.write().expect("write");
+		let events = inner.set.advertised(from, to, Rtt(rtt), vec![to]);
+		inner.apply(events);
+	}
+	async fn forwarded_rid(rx: &mut UnboundedReceiver<Bytes>, to: u32) -> RequestId {
+		loop {
+			let bytes = timeout(WAIT, rx.recv())
+				.await
+				.expect("forwarded")
+				.expect("open");
+			let (header, _) = TestConfig::decode_headers(bytes).expect("decodes");
+			if let OpaquePacketWrapper::Request {
+				receiver,
+				response: Some(response),
+				..
+			} = header
+			{
+				if receiver == to {
+					return response.rid;
+				}
+			}
+		}
+	}
+
+	#[tokio::test]
+	async fn forward_error_survives_route_withdrawal() {
+		let r = Rpc::<TestConfig>::new(1);
+		let m = Rpc::<TestConfig>::new(3);
+		link(&r, &m);
+		let Port {
+			sender: n_tx,
+			receiver: mut n_rx,
+			abort_handle: _n_abort,
+		} = fake_peer(&r, 2);
+		sleep(SETTLE).await;
+		learn(&r, 2, 99, 0);
+		learn(&r, 3, 99, 5);
+		let pending = tokio::spawn({
+			let r = r.clone();
+			async move { r.request(99, Ping(1)).await }
+		});
+		let rid = forwarded_rid(&mut n_rx, 99).await;
+		{
+			let mut inner = r.inner.write().expect("write");
+			let events = inner.set.withdrawn(2, 99);
+			inner.apply(events);
+		}
+		assert!(has(&r, 99));
+		n_tx.send(TestConfig::encode_error_response(rid, 2, 1, "no route").message)
+			.expect("open");
+		let result = timeout(WAIT, pending).await.expect("completed").expect("joined");
+		assert!(result.is_err());
+	}
+
+	#[tokio::test]
+	async fn success_only_from_target() {
+		let r = Rpc::<TestConfig>::new(1);
+		let Port {
+			sender: n_tx,
+			receiver: mut n_rx,
+			abort_handle: _n_abort,
+		} = fake_peer(&r, 2);
+		sleep(SETTLE).await;
+		learn(&r, 2, 99, 0);
+		let pending = tokio::spawn({
+			let r = r.clone();
+			async move { r.request(99, Ping(1)).await }
+		});
+		let rid = forwarded_rid(&mut n_rx, 99).await;
+		n_tx.send(TestConfig::encode_response(rid.clone(), 2, 1, 41u64).message)
+			.expect("open");
+		sleep(SETTLE).await;
+		assert!(!pending.is_finished());
+		n_tx.send(TestConfig::encode_response(rid, 99, 1, 2u64).message)
+			.expect("open");
+		let result = timeout(WAIT, pending).await.expect("completed").expect("joined");
+		assert_eq!(result.expect("response"), 2);
+	}
+
+	#[tokio::test]
+	async fn request_id_wraps_within_js_safe_range() {
+		let x = Rpc::<TestConfig>::new(1);
+		let mut inner = x.inner.write().expect("write");
+		inner.last_request_id = MAX_REQUEST_ID - 1;
+		let (_a, a) = inner.request(99, Ping(1));
+		let (_b, b) = inner.request(99, Ping(1));
+		let (_c, c) = inner.request(99, Ping(1));
+		inner.last_request_id = MAX_REQUEST_ID;
+		let (_d, d) = inner.request(99, Ping(1));
+		let ids: Vec<u64> = [&a, &b, &c, &d].iter().map(|g| g.rid.0).collect();
+		assert_eq!(ids, vec![MAX_REQUEST_ID, 1, 2, 3]);
+		assert_eq!(MAX_REQUEST_ID, 9_007_199_254_740_991);
 	}
 }
