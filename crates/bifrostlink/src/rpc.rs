@@ -1104,9 +1104,7 @@ where
 				match erx {
 					RootEvent::NotifyConnectionWaiters(addr) => {
 						inner.write().expect("write").flush_parked(addr.clone());
-						if let Err(e) = connection_tx.send(addr) {
-							warn!("failed to notify about new connection: {e:?}")
-						}
+						let _ = connection_tx.send(addr);
 					}
 					RootEvent::ConnectionMessage(input) => {
 						handle_connection_message(
