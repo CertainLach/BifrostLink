@@ -1,5 +1,5 @@
 use std::collections::hash_map::Entry;
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, VecDeque};
 use std::hash::Hash;
 use std::marker::PhantomData;
 use std::sync::{Arc, RwLock, Weak};
@@ -11,16 +11,13 @@ use crate::error::{ErrorT, ListenerForYourRequestHasBeenDeadError, ResponseError
 use crate::event::RootEvent;
 use crate::internal_handlers::{
 	AddForwarded, CancelRequest, InternalNotification, RemoveForwarded, ResourceDropped,
-	UpdatedForwardedRtt,
+	UpdateForwarded,
 };
 use crate::packet::{OpaquePacketWrapper, OutgoingMessage, RequestId};
 use crate::resource::{self, Cleanup, RegisterResources, ResourceId};
 // use crate::polling::notification::OpaquePollingNotification;
 // use crate::polling::request::OpaquePollingRequest;
-use crate::route::{
-	ConnectionAdded, ConnectionRemoved, MinRttUpdated, RouteSet, RouteSetDec, RouteSetInc, Rtt,
-	Via, ViaListSeconded, ViaListUnseconded,
-};
+use crate::route::{RouteEvent, RouteSet, Rtt};
 use crate::util::AbortOnDrop;
 use crate::{
 	AddressT, Config, ConfigExt, IncomingNotification, IncomingRequest, Notification,
@@ -283,10 +280,8 @@ impl<C: Config> RpcInner<C> {
 			return;
 		};
 		self.connections.remove(pos);
-		{
-			let dec = self.set.on_remove_direct_connection(to);
-			self.on_route_set_dec(dec);
-		}
+		let events = self.set.remove_neighbor(to);
+		self.apply(events);
 	}
 	/// Removes the direct connection to `to`, but only if its port is dead.
 	///
@@ -305,28 +300,20 @@ impl<C: Config> RpcInner<C> {
 			return;
 		};
 		self.connections.remove(pos);
-		{
-			let dec = self.set.on_remove_direct_connection(to);
-			self.on_route_set_dec(dec);
-		}
+		let events = self.set.remove_neighbor(to);
+		self.apply(events);
 	}
-	fn forwarder_for(
-		&self,
-		address: C::Address,
-		blacklist: &HashSet<Via<C::Address>>,
-	) -> Option<&Connection<C::Address>> {
-		let forwarder = self.set.forwarder_for(address.clone(), blacklist)?;
-		let target = match forwarder {
-			Via::Address(address) => address,
-			Via::Direct => address.clone(),
-		};
+	fn connection(&self, address: &C::Address) -> Option<&Connection<C::Address>> {
 		self.connections
 			.iter()
-			.find(|connection| connection.address == target)
+			.find(|connection| connection.address == *address)
+	}
+	fn forwarder_for(&self, address: &C::Address) -> Option<&Connection<C::Address>> {
+		self.connection(&self.set.next_hop(address)?)
 	}
 	fn deliver(&mut self, to: C::Address, message: Bytes) {
 		let Some(sender) = self
-			.forwarder_for(to.clone(), &HashSet::new())
+			.forwarder_for(&to)
 			.map(|forwarder| forwarder.sender.clone())
 		else {
 			self.park(to, message);
@@ -345,7 +332,7 @@ impl<C: Config> RpcInner<C> {
 			return;
 		}
 		let Some(sender) = self
-			.forwarder_for(to.clone(), &HashSet::new())
+			.forwarder_for(&to)
 			.map(|forwarder| forwarder.sender.clone())
 		else {
 			return;
@@ -464,95 +451,62 @@ impl<C: Config> RpcInner<C> {
 			return;
 		}
 
-		{
-			let inc = self.set.on_add_direct_connection(to.clone(), rtt);
-			self.on_route_set_inc(inc);
-		}
-
 		let connection = Connection::new(to.clone(), port, self.tx.clone());
 		self.connections.push(connection);
-
-		for (route, min_rtt) in self.set.list().collect::<Vec<_>>() {
-			if route == to {
-				continue;
-			}
-			let rtt = if min_rtt.via == Via::Address(to.clone()) {
-				let Some(rtt) = min_rtt.second_best else {
-					continue;
-				};
-				rtt
-			} else {
-				min_rtt.rtt
-			};
-			self.notify(
-				to.clone(),
-				InternalNotification::AddForwarded(AddForwarded { to: route, rtt }),
-			)
-		}
+		let events = self.set.add_neighbor(to, rtt);
+		self.apply(events);
 	}
 
-	fn on_route_set_inc(&mut self, inc: RouteSetInc<C::Address>) {
-		match inc {
-			RouteSetInc::First(connection_added) => {
-				self.on_connection_added(connection_added);
-			}
-			RouteSetInc::Second { seconded, rtt } => {
-				if let Some(seconded) = seconded {
-					self.on_via_list_seconded(seconded);
+	fn apply(&mut self, events: Vec<RouteEvent<C::Address>>) {
+		for event in events {
+			match event {
+				RouteEvent::Reachable(to) => {
+					self.tx
+						.send(RootEvent::NotifyConnectionWaiters(to))
+						.expect("not closed");
 				}
-				if let Some(rtt) = rtt {
-					self.on_min_rtt_update(rtt);
-				}
+				RouteEvent::Unreachable(to) => self.on_unreachable(to),
+				RouteEvent::Advertise {
+					neighbor,
+					to,
+					rtt,
+					path,
+				} => self.send_route(
+					neighbor,
+					InternalNotification::AddForwarded(AddForwarded { to, rtt, path }),
+				),
+				RouteEvent::Update {
+					neighbor,
+					to,
+					rtt,
+					path,
+				} => self.send_route(
+					neighbor,
+					InternalNotification::UpdateForwarded(UpdateForwarded { to, rtt, path }),
+				),
+				RouteEvent::Withdraw { neighbor, to } => self.send_route(
+					neighbor,
+					InternalNotification::RemoveForwarded(RemoveForwarded { to }),
+				),
 			}
 		}
 	}
-	fn on_route_set_dec(&mut self, dec: RouteSetDec<C::Address>) {
-		match dec {
-			RouteSetDec::Second { unseconded, rtt } => {
-				if let Some(unseconded) = unseconded {
-					self.on_via_list_unseconded(unseconded);
-				}
-				if let Some(rtt) = rtt {
-					self.on_min_rtt_update(rtt);
-				}
-			}
-			RouteSetDec::First(connection_removed) => {
-				self.on_connection_removed(connection_removed);
-			}
+	fn send_route(&self, neighbor: C::Address, notification: InternalNotification<C::Address>) {
+		let Some(connection) = self.connection(&neighbor) else {
+			return;
+		};
+		let message = C::encode_notification(self.me.clone(), neighbor, notification).message;
+		if connection.sender.send(message).is_err() {
+			debug!("route update for {:?} lost: port closed", connection.address);
 		}
 	}
-	fn on_connection_added(&mut self, added: ConnectionAdded<C::Address>) {
-		self.tx
-			.send(RootEvent::NotifyConnectionWaiters(added.to.clone()))
-			.expect("not closed");
-
-		let mut addresses = Vec::new();
-		for connection in self.connections.iter_mut() {
-			if added.to == connection.address {
-				continue;
-			}
-			if added.via == Via::Address(connection.address.clone()) {
-				continue;
-			}
-			addresses.push(connection.address.clone());
-		}
-		for addr in addresses {
-			self.notify(
-				addr,
-				InternalNotification::AddForwarded(AddForwarded {
-					to: added.to.clone(),
-					rtt: added.rtt,
-				}),
-			)
-		}
-	}
-	fn on_connection_removed(&mut self, removed: ConnectionRemoved<C::Address>) {
-		self.responses.retain(|(to, _), _| *to != removed.to);
+	fn on_unreachable(&mut self, to: C::Address) {
+		self.responses.retain(|(target, _), _| *target != to);
 		let cleanups: Vec<Cleanup> = {
 			let dead: Vec<ResourceId> = self
 				.resources
 				.iter()
-				.filter(|(_, (holder, _))| *holder == removed.to)
+				.filter(|(_, (holder, _))| *holder == to)
 				.map(|(id, _)| *id)
 				.collect();
 			dead.into_iter()
@@ -562,127 +516,26 @@ impl<C: Config> RpcInner<C> {
 		for cleanup in cleanups {
 			cleanup();
 		}
-		let mut addressed = Vec::new();
-		for connection in self.connections.iter_mut() {
-			if removed.to == connection.address {
-				continue;
-			}
-			if removed.via == Via::Address(connection.address.clone()) {
-				continue;
-			}
-			addressed.push(connection.address.clone());
-		}
-		for addr in addressed {
-			self.notify(
-				addr,
-				InternalNotification::RemoveForwarded(RemoveForwarded {
-					to: removed.to.clone(),
-				}),
-			)
-		}
-		let via = Via::Address(removed.to.clone());
-		for addr in self.set.forwarded_via(via.clone()) {
-			let dec = self.set.dec(addr, via.clone());
-			self.on_route_set_dec(dec);
-		}
 	}
-	fn on_via_list_seconded(&mut self, seconded: ViaListSeconded<C::Address>) {
-		let mut addresses = Vec::new();
-		for connection in self.connections.iter_mut() {
-			if seconded.initial_via != Via::Address(connection.address.clone()) {
-				continue;
-			}
-			addresses.push(connection.address.clone());
-		}
-		for addr in addresses {
-			self.notify(
-				addr,
-				InternalNotification::AddForwarded(AddForwarded {
-					to: seconded.for_connection.clone(),
-					rtt: seconded.rtt,
-				}),
-			)
-		}
-	}
-	fn on_via_list_unseconded(&mut self, unseconded: ViaListUnseconded<C::Address>) {
-		let mut addresses = Vec::new();
-		for connection in self.connections.iter_mut() {
-			if unseconded.only_via != Via::Address(connection.address.clone()) {
-				continue;
-			}
-			addresses.push(connection.address.clone());
-		}
-		for addr in addresses {
-			self.notify(
-				addr,
-				InternalNotification::RemoveForwarded(RemoveForwarded {
-					to: unseconded.for_connection.clone(),
-				}),
-			)
-		}
-	}
-	fn on_min_rtt_update(&mut self, updated: MinRttUpdated<C::Address>) {
-		let mut addresses = Vec::new();
-		for connection in self.connections.iter_mut() {
-			let Some(update) = updated.update_for(connection.address.clone()) else {
-				continue;
-			};
-			addresses.push((connection.address.clone(), update));
-		}
-		for (target, update) in addresses {
-			self.notify(target, InternalNotification::UpdateForwardedRtt(update));
-		}
-	}
-
 	fn received_add_forwarded(&mut self, source: C::Address, add: AddForwarded<C::Address>) {
-		if !self.connections.iter().any(|c| c.address == source) {
-			debug!("connection is not direct: {source:?} -> {add:?}");
-			return;
-		}
-		if add.to == self.me {
-			warn!("{source:?} advertised a route to us");
-			return;
-		}
-		{
-			let inc = self.set.inc(add.to, Via::Address(source), add.rtt);
-			self.on_route_set_inc(inc);
-		}
+		let events = self.set.advertised(source, add.to, add.rtt, add.path);
+		self.apply(events);
+	}
+	fn received_update_forwarded(
+		&mut self,
+		source: C::Address,
+		update: UpdateForwarded<C::Address>,
+	) {
+		let events = self.set.updated(source, update.to, update.rtt, update.path);
+		self.apply(events);
 	}
 	fn received_remove_forwarded(
 		&mut self,
 		source: C::Address,
 		remove: RemoveForwarded<C::Address>,
 	) {
-		if !self.connections.iter().any(|c| c.address == source) {
-			debug!(
-				"connection is not direct: {source:?} -> removed {:?}",
-				remove.to
-			);
-			return;
-		}
-		{
-			let dec = self.set.dec(remove.to, Via::Address(source));
-			self.on_route_set_dec(dec);
-		}
-	}
-	fn received_updated_forwarded_rtt(
-		&mut self,
-		source: C::Address,
-		updated: UpdatedForwardedRtt<C::Address>,
-	) {
-		if !self.connections.iter().any(|c| c.address == source) {
-			debug!(
-				"connection is not direct: {source:?} -> updated {:?}",
-				updated.to
-			);
-			return;
-		}
-		if let Some(rtt) = self
-			.set
-			.update(updated.to, Via::Address(source), updated.rtt)
-		{
-			self.on_min_rtt_update(rtt);
-		}
+		let events = self.set.withdrawn(source, remove.to);
+		self.apply(events);
 	}
 	fn received_cancel_request(&mut self, source: C::Address, cancel: CancelRequest) {
 		if let Some(handle) = self.running_requests.remove(&(source, cancel.rid)) {
@@ -715,11 +568,11 @@ impl<C: Config> RpcInner<C> {
 			InternalNotification::AddForwarded(add_forwarded) => {
 				self.received_add_forwarded(source, add_forwarded)
 			}
+			InternalNotification::UpdateForwarded(update_forwarded) => {
+				self.received_update_forwarded(source, update_forwarded);
+			}
 			InternalNotification::RemoveForwarded(remove_forwarded) => {
 				self.received_remove_forwarded(source, remove_forwarded);
-			}
-			InternalNotification::UpdateForwardedRtt(updated_forwarded_rtt) => {
-				self.received_updated_forwarded_rtt(source, updated_forwarded_rtt);
 			}
 			InternalNotification::CancelRequest(cancel_request) => {
 				self.received_cancel_request(source, cancel_request);
@@ -755,10 +608,12 @@ async fn handle_connection_message<C: Config>(inner: Rpc<C>, input: ConnectionMe
 			request_origin,
 			error,
 		} => {
-			if !inner.read().expect("read").set.may_be_forwarder_for(
-				Via::Address(input.packet_source.clone()),
-				response_from.clone(),
-			) {
+			if !inner
+				.read()
+				.expect("read")
+				.set
+				.may_be_forwarder_for(&input.packet_source, response_from)
+			{
 				warn!(
 					"messages from {:?} can't be forwarded through {:?}",
 					response_from, input.packet_source,
@@ -778,8 +633,7 @@ async fn handle_connection_message<C: Config>(inner: Rpc<C>, input: ConnectionMe
 				return;
 			}
 			let inner = inner.write().expect("write");
-			let Some(forwarder) = inner.forwarder_for(request_origin.clone(), &HashSet::new())
-			else {
+			let Some(forwarder) = inner.forwarder_for(request_origin) else {
 				warn!("could not forward packet: {opaque:?}");
 				return;
 			};
@@ -798,7 +652,7 @@ async fn handle_connection_message<C: Config>(inner: Rpc<C>, input: ConnectionMe
 				.read()
 				.expect("read")
 				.set
-				.may_be_forwarder_for(Via::Address(input.packet_source.clone()), sender.clone())
+				.may_be_forwarder_for(&input.packet_source, sender)
 			{
 				warn!(
 					"messages from {:?} can't be forwarded through {:?}",
@@ -966,7 +820,7 @@ async fn handle_connection_message<C: Config>(inner: Rpc<C>, input: ConnectionMe
 				return;
 			}
 			let mut inner = inner.write().expect("write");
-			let Some(forwarder) = inner.forwarder_for(receiver.clone(), &HashSet::new()) else {
+			let Some(forwarder) = inner.forwarder_for(receiver) else {
 				if let Some(response) = response.clone() {
 					inner.respond_with_error(
 						response.rid,
@@ -1108,7 +962,7 @@ where
 		let (etx, mut erx) = unbounded_channel::<RootEvent<C::Address>>();
 		let (connection_tx, _) = broadcast::channel(1000);
 		let connection_tx2 = connection_tx.clone();
-		let set = RouteSet::new();
+		let set = RouteSet::new(me.clone());
 
 		let (set_pending, get_pending) = tokio::sync::oneshot::channel();
 		let join_handle = tokio::spawn(async move {
@@ -1213,7 +1067,7 @@ where
 		let mut wait = {
 			let inner = self.inner.write().expect("write");
 			let listener = inner.connect_tx.subscribe();
-			if inner.set.has(address.clone()) {
+			if inner.set.has(&address) {
 				return Ok(());
 			}
 			listener
@@ -1245,7 +1099,6 @@ mod tests {
 	use tokio::sync::mpsc::unbounded_channel;
 	use tokio::time::{sleep, timeout};
 
-	use crate::route::Via;
 	use crate::testing::{link, linked, TestConfig};
 	use crate::{notification, request, Rpc, Rtt};
 
@@ -1349,8 +1202,8 @@ mod tests {
 		sleep(Duration::from_millis(50)).await;
 		{
 			let mut inner = x.inner.write().expect("write");
-			let inc = inner.set.inc(99, Via::Address(2), Rtt(0));
-			inner.on_route_set_inc(inc);
+			let events = inner.set.advertised(2, 99, Rtt(0), vec![99]);
+			inner.apply(events);
 		}
 		let to_n = tokio::spawn({
 			let x = x.clone();
@@ -1370,7 +1223,7 @@ mod tests {
 		b.remove_direct(a.me());
 	}
 	fn has(rpc: &Rpc<TestConfig>, address: u32) -> bool {
-		rpc.inner.read().expect("read").set.has(address)
+		rpc.inner.read().expect("read").set.has(&address)
 	}
 	const SETTLE: Duration = Duration::from_millis(100);
 
@@ -1398,5 +1251,64 @@ mod tests {
 		sleep(SETTLE).await;
 		assert!(!has(&e, 1) && !has(&e, 2));
 		assert!(!has(&a, 3) && !has(&b, 3));
+	}
+
+	#[tokio::test]
+	async fn vanished_node_leaves_cycle() {
+		let a = Rpc::<TestConfig>::new(1);
+		let b = Rpc::<TestConfig>::new(2);
+		let c = Rpc::<TestConfig>::new(3);
+		let d = Rpc::<TestConfig>::new(4);
+		answering(&d);
+		link(&a, &b);
+		link(&b, &c);
+		link(&c, &a);
+		link(&d, &a);
+		sleep(SETTLE).await;
+		for rpc in [&a, &b, &c] {
+			let answer = timeout(WAIT, rpc.request(4, Ping(1))).await.expect("answered");
+			assert_eq!(answer.expect("response"), 2);
+		}
+		unlink(&d, &a);
+		sleep(SETTLE).await;
+		assert!(!has(&a, 4) && !has(&b, 4) && !has(&c, 4));
+	}
+
+	#[tokio::test]
+	async fn isolated_node_forgets_cycle() {
+		let a = Rpc::<TestConfig>::new(1);
+		let b = Rpc::<TestConfig>::new(2);
+		let c = Rpc::<TestConfig>::new(3);
+		answering(&b);
+		link(&a, &b);
+		link(&b, &c);
+		link(&c, &a);
+		sleep(SETTLE).await;
+		unlink(&a, &b);
+		sleep(SETTLE).await;
+		let answer = timeout(WAIT, a.request(2, Ping(1))).await.expect("answered");
+		assert_eq!(answer.expect("response via c"), 2);
+		unlink(&a, &c);
+		sleep(SETTLE).await;
+		assert!(!has(&a, 2) && !has(&a, 3));
+	}
+
+	#[tokio::test]
+	async fn reconnect_keeps_subtree_reachable() {
+		let user = Rpc::<TestConfig>::new(1);
+		let agent = Rpc::<TestConfig>::new(2);
+		let plugin = Rpc::<TestConfig>::new(3);
+		answering(&plugin);
+		link(&user, &agent);
+		link(&agent, &plugin);
+		sleep(SETTLE).await;
+		for _ in 0..3 {
+			unlink(&user, &agent);
+			link(&user, &agent);
+		}
+		let answer = timeout(WAIT, user.request(3, Ping(1))).await.expect("answered");
+		assert_eq!(answer.expect("response"), 2);
+		sleep(SETTLE).await;
+		assert!(has(&user, 3) && has(&plugin, 1));
 	}
 }
