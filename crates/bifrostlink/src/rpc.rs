@@ -473,6 +473,9 @@ impl<C: Config> RpcInner<C> {
 		self.connections.push(connection);
 
 		for (route, min_rtt) in self.set.list().collect::<Vec<_>>() {
+			if route == to {
+				continue;
+			}
 			let rtt = if min_rtt.via == Via::Address(to.clone()) {
 				let Some(rtt) = min_rtt.second_best else {
 					continue;
@@ -634,6 +637,10 @@ impl<C: Config> RpcInner<C> {
 	fn received_add_forwarded(&mut self, source: C::Address, add: AddForwarded<C::Address>) {
 		if !self.connections.iter().any(|c| c.address == source) {
 			debug!("connection is not direct: {source:?} -> {add:?}");
+			return;
+		}
+		if add.to == self.me {
+			warn!("{source:?} advertised a route to us");
 			return;
 		}
 		{
@@ -1356,5 +1363,40 @@ mod tests {
 		assert!(unreachable.is_err());
 		let answer = timeout(WAIT, to_n).await.expect("answered").expect("joined");
 		assert_eq!(answer.expect("response"), 2);
+	}
+
+	fn unlink(a: &Rpc<TestConfig>, b: &Rpc<TestConfig>) {
+		a.remove_direct(b.me());
+		b.remove_direct(a.me());
+	}
+	fn has(rpc: &Rpc<TestConfig>, address: u32) -> bool {
+		rpc.inner.read().expect("read").set.has(address)
+	}
+	const SETTLE: Duration = Duration::from_millis(100);
+
+	#[tokio::test]
+	async fn no_route_to_self() {
+		let a = Rpc::<TestConfig>::new(1);
+		let b = Rpc::<TestConfig>::new(2);
+		let c = Rpc::<TestConfig>::new(3);
+		link(&a, &b);
+		link(&b, &c);
+		sleep(SETTLE).await;
+		assert!(!has(&a, 1) && !has(&b, 2) && !has(&c, 3));
+	}
+
+	#[tokio::test]
+	async fn dropped_peer_takes_its_subtree() {
+		let a = Rpc::<TestConfig>::new(1);
+		let b = Rpc::<TestConfig>::new(2);
+		let e = Rpc::<TestConfig>::new(3);
+		link(&a, &b);
+		link(&a, &e);
+		sleep(SETTLE).await;
+		assert!(has(&e, 1) && has(&e, 2));
+		unlink(&a, &e);
+		sleep(SETTLE).await;
+		assert!(!has(&e, 1) && !has(&e, 2));
+		assert!(!has(&a, 3) && !has(&b, 3));
 	}
 }
