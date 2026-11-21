@@ -8,6 +8,7 @@ pub enum PipeFrame {
 	Ack(super::PipeAck),
 	Stop,
 	Reset(String),
+	Blocked(super::Varint),
 }
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 	super::u8::serialize(&virtual_tag(_0), output)?;
@@ -17,6 +18,7 @@ pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 		Ty::Ack(__v) => super::pipe_ack::serialize(__v, output),
 		Ty::Stop => Ok(()),
 		Ty::Reset(__v) => super::pstring_1::serialize(__v, output),
+		Ty::Blocked(__v) => super::varint::serialize(__v, output),
 	}
 }
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
@@ -38,6 +40,9 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	if (__tag.clone() == 4_u8) {
 		return Ok(Ty::Reset(super::pstring_1::deserialize(input)?));
 	}
+	if (__tag.clone() == 5_u8) {
+		return Ok(Ty::Blocked(super::varint::deserialize(input)?));
+	}
 	Err(Error::InvalidValue)
 }
 pub fn size_of(_0: &Ty) -> usize {
@@ -48,6 +53,7 @@ pub fn size_of(_0: &Ty) -> usize {
 			Ty::Ack(__v) => super::pipe_ack::size_of(__v),
 			Ty::Stop => 0,
 			Ty::Reset(__v) => super::pstring_1::size_of(__v),
+			Ty::Blocked(__v) => super::varint::size_of(__v),
 		}
 }
 pub fn name(_0: &Ty) -> &'static str {
@@ -57,6 +63,7 @@ pub fn name(_0: &Ty) -> &'static str {
 		Ty::Ack(_) => "ack",
 		Ty::Stop => "stop",
 		Ty::Reset(_) => "reset",
+		Ty::Blocked(_) => "blocked",
 	}
 }
 pub fn virtual_tag(_0: &Ty) -> super::U8 {
@@ -66,6 +73,7 @@ pub fn virtual_tag(_0: &Ty) -> super::U8 {
 		Ty::Ack(_) => 2_u8,
 		Ty::Stop => 3_u8,
 		Ty::Reset(_) => 4_u8,
+		Ty::Blocked(_) => 5_u8,
 	}
 }
 pub type Ty = PipeFrame;

@@ -8,6 +8,7 @@ pub enum PipeFrame<'i> {
 	Ack(super::super::PipeAck),
 	Stop,
 	Reset(super::Pstring1<'i>),
+	Blocked(super::super::Varint),
 }
 pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 	super::super::u8::serialize(&virtual_tag(_0), output)?;
@@ -17,6 +18,7 @@ pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 		Ty::Ack(__v) => super::super::pipe_ack::serialize(__v, output),
 		Ty::Stop => Ok(()),
 		Ty::Reset(__v) => super::pstring_1::serialize(__v, output),
+		Ty::Blocked(__v) => super::super::varint::serialize(__v, output),
 	}
 }
 pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
@@ -38,6 +40,9 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 	if (__tag.clone() == 4_u8) {
 		return Ok(Ty::Reset(super::pstring_1::deserialize(input)?));
 	}
+	if (__tag.clone() == 5_u8) {
+		return Ok(Ty::Blocked(super::super::varint::deserialize(input)?));
+	}
 	Err(Error::InvalidValue)
 }
 pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
@@ -48,6 +53,7 @@ pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
 			Ty::Ack(__v) => super::super::pipe_ack::size_of(__v),
 			Ty::Stop => 0,
 			Ty::Reset(__v) => super::pstring_1::size_of(__v),
+			Ty::Blocked(__v) => super::super::varint::size_of(__v),
 		}
 }
 pub fn name<'i>(_0: &Ty<'i>) -> &'static str {
@@ -57,6 +63,7 @@ pub fn name<'i>(_0: &Ty<'i>) -> &'static str {
 		Ty::Ack(_) => "ack",
 		Ty::Stop => "stop",
 		Ty::Reset(_) => "reset",
+		Ty::Blocked(_) => "blocked",
 	}
 }
 pub fn virtual_tag<'i>(_0: &Ty<'i>) -> super::super::U8 {
@@ -66,6 +73,7 @@ pub fn virtual_tag<'i>(_0: &Ty<'i>) -> super::super::U8 {
 		Ty::Ack(_) => 2_u8,
 		Ty::Stop => 3_u8,
 		Ty::Reset(_) => 4_u8,
+		Ty::Blocked(_) => 5_u8,
 	}
 }
 pub fn view<'i>(_0: &'i super::super::PipeFrame) -> Ty<'i> {
@@ -75,6 +83,7 @@ pub fn view<'i>(_0: &'i super::super::PipeFrame) -> Ty<'i> {
 		super::super::PipeFrame::Ack(__v) => Ty::Ack(::core::clone::Clone::clone(__v)),
 		super::super::PipeFrame::Stop => Ty::Stop,
 		super::super::PipeFrame::Reset(__v) => Ty::Reset(super::pstring_1::view(__v)),
+		super::super::PipeFrame::Blocked(__v) => Ty::Blocked(::core::clone::Clone::clone(__v)),
 	}
 }
 pub type Ty<'i> = PipeFrame<'i>;
