@@ -2,5 +2,6 @@
 pub mod add_forwarded;
 pub mod pipe_connected;
 pub mod pipe_failed;
+pub mod pipe_frame;
 pub mod remove_forwarded;
 pub mod update_forwarded;

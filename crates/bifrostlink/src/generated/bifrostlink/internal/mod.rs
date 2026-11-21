@@ -3,6 +3,7 @@ pub mod add_forwarded;
 pub mod cancel_request;
 pub mod pipe_connected;
 pub mod pipe_failed;
+pub mod pipe_frame;
 pub mod remove_forwarded;
 pub mod resource_dropped;
 pub mod update_forwarded;
@@ -16,6 +17,7 @@ pub mod method {
 	pub const RESOURCE_DROPPED: u64 = 4;
 	pub const PIPE_CONNECTED: u64 = 5;
 	pub const PIPE_FAILED: u64 = 6;
+	pub const PIPE_FRAME: u64 = 7;
 }
 pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 	fn add_forwarded(
@@ -58,6 +60,13 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 		from: C::Address,
 		id: super::super::Varint,
 		error: String,
+	) -> impl ::core::future::Future<Output = ()> + Send;
+	fn pipe_frame(
+		&self,
+		from: C::Address,
+		id: super::super::Varint,
+		from_offerer: super::super::Bool,
+		frame: super::super::PipeFrame,
 	) -> impl ::core::future::Future<Output = ()> + Send;
 	fn register_endpoints(self, rpc: &::bifrostlink::Rpc<C>)
 	where
@@ -208,6 +217,28 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 				},
 			);
 		}
+		{
+			let __this = __this.clone();
+			rpc.__register_notification(
+				SERVICE_ID,
+				method::PIPE_FRAME,
+				false,
+				move |__from: C::Address, __call: ::bifrostlink::__private::Call<C>| {
+					let __this = __this.clone();
+					async move {
+						let ::core::result::Result::Ok(self::pipe_frame::Request {
+							id: __0,
+							from_offerer: __1,
+							frame: __2,
+						}) = __call.decode(self::pipe_frame::request::deserialize)
+						else {
+							return;
+						};
+						__this.pipe_frame(__from, __0, __1, __2).await
+					}
+				},
+			);
+		}
 	}
 }
 pub struct Client<C: ::bifrostlink::Config> {
@@ -303,6 +334,22 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		self.remote
 			.__notify(SERVICE_ID, method::PIPE_FAILED, |__output| {
 				self::pipe_failed::request::serialize(&__request, __output)
+			})
+	}
+	pub fn pipe_frame(
+		&self,
+		id: super::super::Varint,
+		from_offerer: super::super::Bool,
+		frame: super::super::PipeFrame,
+	) -> ::core::result::Result<(), C::Error> {
+		let __request = self::pipe_frame::Request {
+			id,
+			from_offerer,
+			frame,
+		};
+		self.remote
+			.__notify(SERVICE_ID, method::PIPE_FRAME, |__output| {
+				self::pipe_frame::request::serialize(&__request, __output)
 			})
 	}
 }
