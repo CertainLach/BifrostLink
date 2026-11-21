@@ -23,43 +23,43 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 		from: C::Address,
 		io: ::bifrostlink::Pipe,
 	) -> impl ::core::future::Future<Output = ::core::result::Result<self::echo::Response, C::Error>>
-	       + Send;
+	+ Send;
 	fn ignore(
 		&self,
 		from: C::Address,
 		io: ::bifrostlink::Pipe,
 	) -> impl ::core::future::Future<Output = ::core::result::Result<self::ignore::Response, C::Error>>
-	       + Send;
+	+ Send;
 	fn hold(
 		&self,
 		from: C::Address,
 		io: ::bifrostlink::Pipe,
 	) -> impl ::core::future::Future<Output = ::core::result::Result<self::hold::Response, C::Error>>
-	       + Send;
+	+ Send;
 	fn spawn(
 		&self,
 		from: C::Address,
 		stdin: super::Stdio,
 	) -> impl ::core::future::Future<Output = ::core::result::Result<self::spawn::Response, C::Error>>
-	       + Send;
+	+ Send;
 	fn offer(
 		&self,
 		from: C::Address,
 	) -> impl ::core::future::Future<Output = ::core::result::Result<self::offer::Response, C::Error>>
-	       + Send;
+	+ Send;
 	fn drain(
 		&self,
 		from: C::Address,
 		io: ::bifrostlink::Pipe,
 	) -> impl ::core::future::Future<Output = ::core::result::Result<self::drain::Response, C::Error>>
-	       + Send;
+	+ Send;
 	fn send(
 		&self,
 		from: C::Address,
 		io: ::bifrostlink::Pipe,
 		len: super::super::Varint,
 	) -> impl ::core::future::Future<Output = ::core::result::Result<self::send::Response, C::Error>>
-	       + Send;
+	+ Send;
 	fn register_endpoints(self, rpc: &::bifrostlink::Rpc<C>)
 	where
 		Self: Sized,

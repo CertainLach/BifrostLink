@@ -13,7 +13,7 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 		from: C::Address,
 		value: super::super::Varint,
 	) -> impl ::core::future::Future<Output = ::core::result::Result<self::ping::Response, C::Error>>
-	       + Send;
+	+ Send;
 	fn seen(
 		&self,
 		from: C::Address,

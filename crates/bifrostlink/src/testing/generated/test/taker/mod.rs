@@ -13,7 +13,7 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 		from: C::Address,
 		res: ::bifrostlink::Resource<super::super::Varint>,
 	) -> impl ::core::future::Future<Output = ::core::result::Result<self::take::Response, C::Error>>
-	       + Send;
+	+ Send;
 	fn ask(
 		&self,
 		from: C::Address,
