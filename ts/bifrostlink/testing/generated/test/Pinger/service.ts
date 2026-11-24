@@ -2,7 +2,7 @@
 import * as pds$test$Pinger$ping$Request from "./ping/Request.ts";
 import * as pds$test$Pinger$ping$Response from "./ping/Response.ts";
 import * as pds$test$Pinger$seen$Request from "./seen/Request.ts";
-import {Call, Remote, Rpc} from "../../../pds.ts";
+import type {Call, Remote, Rpc} from "../../../pds.ts";
 
 export const SERVICE_NAME = "test::Pinger";
 export const SERVICE_ID = 0xfd22dc48;

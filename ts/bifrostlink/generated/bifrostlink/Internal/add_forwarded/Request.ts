@@ -2,7 +2,7 @@
 import * as pds$Address from "../../../Address.ts";
 import * as pds$array$inline_0 from "../../../array/inline_0.ts";
 import * as pds$varint from "../../../varint.ts";
-import {Input, Output} from "../../../../pds.ts";
+import type {Input, Output} from "../../../../pds.ts";
 
 export type Ty = {
     to: pds$Address.Ty;

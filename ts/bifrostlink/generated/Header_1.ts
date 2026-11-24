@@ -3,7 +3,7 @@ import * as pds$Address from "./Address.ts";
 import * as pds$option_1 from "./option_1.ts";
 import * as pds$restBuffer from "./restBuffer.ts";
 import * as pds$varint from "./varint.ts";
-import {Input, Output} from "../pds.ts";
+import type {Input, Output} from "../pds.ts";
 
 export type Ty = {
     rid: pds$varint.Ty;

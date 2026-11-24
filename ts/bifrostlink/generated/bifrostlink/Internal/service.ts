@@ -8,7 +8,7 @@ import * as pds$bifrostlink$Internal$pipe_frame$Request from "./pipe_frame/Reque
 import * as pds$bifrostlink$Internal$remove_forwarded$Request from "./remove_forwarded/Request.ts";
 import * as pds$bifrostlink$Internal$resource_dropped$Request from "./resource_dropped/Request.ts";
 import * as pds$bifrostlink$Internal$update_forwarded$Request from "./update_forwarded/Request.ts";
-import {Call, Remote, Rpc} from "../../../pds.ts";
+import type {Call, Remote, Rpc} from "../../../pds.ts";
 
 export const SERVICE_NAME = "bifrostlink::Internal";
 export const SERVICE_ID = 0x6c878553;

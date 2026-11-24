@@ -3,7 +3,7 @@ import * as pds$test$Taker$ask$Request from "./ask/Request.ts";
 import * as pds$test$Taker$ask$Response from "./ask/Response.ts";
 import * as pds$test$Taker$take$Request from "./take/Request.ts";
 import * as pds$test$Taker$take$Response from "./take/Response.ts";
-import {Call, Remote, Rpc} from "../../../pds.ts";
+import type {Call, Remote, Rpc} from "../../../pds.ts";
 
 export const SERVICE_NAME = "test::Taker";
 export const SERVICE_ID = 0x5de3f5ff;

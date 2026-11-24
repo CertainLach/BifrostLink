@@ -2,7 +2,7 @@
 import * as pds$Header_0 from "./Header_0.ts";
 import * as pds$Header_1 from "./Header_1.ts";
 import * as pds$u8 from "./u8.ts";
-import {Input, Output, PdsError} from "../pds.ts";
+import {type Input, type Output, PdsError} from "../pds.ts";
 
 export type Ty =
     | { kind: "request"; value: pds$Header_0.Ty }

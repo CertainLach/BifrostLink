@@ -2,7 +2,7 @@
 import * as pds$bool from "./bool.ts";
 import * as pds$option_0 from "./option_0.ts";
 import * as pds$varint from "./varint.ts";
-import {Input, Output} from "../pds.ts";
+import type {Input, Output} from "../pds.ts";
 
 export type Ty = {
     offset: pds$varint.Ty;

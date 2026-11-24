@@ -4,7 +4,7 @@ import * as pds$option_0 from "./option_0.ts";
 import * as pds$restBuffer from "./restBuffer.ts";
 import * as pds$u32 from "./u32.ts";
 import * as pds$varint from "./varint.ts";
-import {Input, Output} from "../pds.ts";
+import type {Input, Output} from "../pds.ts";
 
 export type Ty = {
     sender: pds$Address.Ty;

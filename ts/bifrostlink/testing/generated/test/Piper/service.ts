@@ -13,7 +13,7 @@ import * as pds$test$Piper$send$Request from "./send/Request.ts";
 import * as pds$test$Piper$send$Response from "./send/Response.ts";
 import * as pds$test$Piper$spawn$Request from "./spawn/Request.ts";
 import * as pds$test$Piper$spawn$Response from "./spawn/Response.ts";
-import {Call, Remote, Rpc} from "../../../pds.ts";
+import type {Call, Remote, Rpc} from "../../../pds.ts";
 
 export const SERVICE_NAME = "test::Piper";
 export const SERVICE_ID = 0x6b7e0851;

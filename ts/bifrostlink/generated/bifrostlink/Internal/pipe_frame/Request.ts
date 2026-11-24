@@ -2,7 +2,7 @@
 import * as pds$PipeFrame from "../../../PipeFrame.ts";
 import * as pds$bool from "../../../bool.ts";
 import * as pds$varint from "../../../varint.ts";
-import {Input, Output} from "../../../../pds.ts";
+import type {Input, Output} from "../../../../pds.ts";
 
 export type Ty = {
     id: pds$varint.Ty;
