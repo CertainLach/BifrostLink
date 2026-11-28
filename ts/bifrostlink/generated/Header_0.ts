@@ -2,7 +2,7 @@
 // deno-fmt-ignore-file
 // deno-lint-ignore-file
 import * as pds$addressIndex from "./addressIndex.ts";
-import * as pds$option_0 from "./option_0.ts";
+import * as pds$option_1 from "./option_1.ts";
 import * as pds$restBuffer from "./restBuffer.ts";
 import * as pds$u32 from "./u32.ts";
 import * as pds$varint from "./varint.ts";
@@ -22,7 +22,7 @@ export function serialize(_0: Ty, output: Output): void {
 	pds$addressIndex.serialize(_0.receiver, output);
 	pds$u32.serialize(_0.service, output);
 	pds$varint.serialize(_0.method, output);
-	pds$option_0.serialize(_0.rid, output);
+	pds$option_1.serialize(_0.rid, output);
 	pds$restBuffer.serialize(_0.body, output);
 }
 
@@ -31,7 +31,7 @@ export function deserialize(input: Input): Ty {
 	const f_receiver = pds$addressIndex.deserialize(input);
 	const f_service = pds$u32.deserialize(input);
 	const f_method = pds$varint.deserialize(input);
-	const f_rid = pds$option_0.deserialize(input);
+	const f_rid = pds$option_1.deserialize(input);
 	const f_body = pds$restBuffer.deserialize(input);
 	return {
 		sender: f_sender,
@@ -46,6 +46,6 @@ export function deserialize(input: Input): Ty {
 export function size_of(_0: Ty): number {
 	return pds$addressIndex.size_of(_0.sender) +
 		pds$addressIndex.size_of(_0.receiver) + pds$u32.size_of(_0.service) +
-		pds$varint.size_of(_0.method) + pds$option_0.size_of(_0.rid) +
+		pds$varint.size_of(_0.method) + pds$option_1.size_of(_0.rid) +
 		pds$restBuffer.size_of(_0.body);
 }

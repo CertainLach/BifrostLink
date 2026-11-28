@@ -8,7 +8,7 @@ pub enum PipeFrame<'i> {
 	Probe(super::super::Varint),
 	Ack(super::super::PipeAck),
 	Stop,
-	Reset(super::Pstring1<'i>),
+	Reset(super::Pstring2<'i>),
 	Blocked(super::super::Varint),
 }
 
@@ -19,7 +19,7 @@ pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 		Ty::Probe(__v) => super::super::varint::serialize(__v, output),
 		Ty::Ack(__v) => super::super::pipe_ack::serialize(__v, output),
 		Ty::Stop => Ok(()),
-		Ty::Reset(__v) => super::pstring_1::serialize(__v, output),
+		Ty::Reset(__v) => super::pstring_2::serialize(__v, output),
 		Ty::Blocked(__v) => super::super::varint::serialize(__v, output),
 	}
 }
@@ -41,7 +41,7 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 		return Ok(Ty::Stop);
 	}
 	if *__tag == 4_u8 {
-		return Ok(Ty::Reset(super::pstring_1::deserialize(input)?));
+		return Ok(Ty::Reset(super::pstring_2::deserialize(input)?));
 	}
 	if *__tag == 5_u8 {
 		return Ok(Ty::Blocked(super::super::varint::deserialize(input)?));
@@ -56,7 +56,7 @@ pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
 			Ty::Probe(__v) => super::super::varint::size_of(__v),
 			Ty::Ack(__v) => super::super::pipe_ack::size_of(__v),
 			Ty::Stop => 0,
-			Ty::Reset(__v) => super::pstring_1::size_of(__v),
+			Ty::Reset(__v) => super::pstring_2::size_of(__v),
 			Ty::Blocked(__v) => super::super::varint::size_of(__v),
 		}
 }
@@ -89,7 +89,7 @@ pub fn view<'i>(_0: &'i super::super::PipeFrame) -> Ty<'i> {
 		super::super::PipeFrame::Probe(__v) => Ty::Probe(::core::clone::Clone::clone(__v)),
 		super::super::PipeFrame::Ack(__v) => Ty::Ack(::core::clone::Clone::clone(__v)),
 		super::super::PipeFrame::Stop => Ty::Stop,
-		super::super::PipeFrame::Reset(__v) => Ty::Reset(super::pstring_1::view(__v)),
+		super::super::PipeFrame::Reset(__v) => Ty::Reset(super::pstring_2::view(__v)),
 		super::super::PipeFrame::Blocked(__v) => Ty::Blocked(::core::clone::Clone::clone(__v)),
 	}
 }

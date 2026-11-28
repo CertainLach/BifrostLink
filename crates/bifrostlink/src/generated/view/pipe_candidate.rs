@@ -4,19 +4,19 @@ use crate::pds::{Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PipeCandidate<'i> {
-	pub provider: super::Pstring1<'i>,
+	pub provider: super::Pstring2<'i>,
 	pub ticket: super::buffer::Inline0<'i>,
 }
 
 pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
-	super::pstring_1::serialize(&_0.provider, output)?;
+	super::pstring_2::serialize(&_0.provider, output)?;
 	super::buffer::inline_0::serialize(&_0.ticket, output)?;
 	Ok(())
 }
 
 pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 	input.expect(2)?;
-	let f_provider = super::pstring_1::deserialize(input)?;
+	let f_provider = super::pstring_2::deserialize(input)?;
 	let f_ticket = super::buffer::inline_0::deserialize(input)?;
 	Ok(Ty {
 		provider: f_provider,
@@ -25,12 +25,12 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 }
 
 pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
-	super::pstring_1::size_of(&_0.provider) + super::buffer::inline_0::size_of(&_0.ticket)
+	super::pstring_2::size_of(&_0.provider) + super::buffer::inline_0::size_of(&_0.ticket)
 }
 
 pub fn view<'i>(_0: &'i super::super::PipeCandidate) -> Ty<'i> {
 	Ty {
-		provider: super::pstring_1::view(&_0.provider),
+		provider: super::pstring_2::view(&_0.provider),
 		ticket: super::buffer::inline_0::view(&_0.ticket),
 	}
 }

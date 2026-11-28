@@ -2,7 +2,7 @@
 // deno-fmt-ignore-file
 // deno-lint-ignore-file
 import * as pds$buffer$inline_0 from "./buffer/inline_0.ts";
-import * as pds$pstring_1 from "./pstring_1.ts";
+import * as pds$pstring_2 from "./pstring_2.ts";
 import type { Input, Output } from "../pds.ts";
 
 export type Ty = {
@@ -11,17 +11,17 @@ export type Ty = {
 };
 
 export function serialize(_0: Ty, output: Output): void {
-	pds$pstring_1.serialize(_0.provider, output);
+	pds$pstring_2.serialize(_0.provider, output);
 	pds$buffer$inline_0.serialize(_0.ticket, output);
 }
 
 export function deserialize(input: Input): Ty {
-	const f_provider = pds$pstring_1.deserialize(input);
+	const f_provider = pds$pstring_2.deserialize(input);
 	const f_ticket = pds$buffer$inline_0.deserialize(input);
 	return { provider: f_provider, ticket: f_ticket };
 }
 
 export function size_of(_0: Ty): number {
-	return pds$pstring_1.size_of(_0.provider) +
+	return pds$pstring_2.size_of(_0.provider) +
 		pds$buffer$inline_0.size_of(_0.ticket);
 }

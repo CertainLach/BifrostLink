@@ -5,19 +5,19 @@ use crate::pds::{Input, Output, Result};
 #[derive(Debug, Clone, PartialEq)]
 pub struct Request<'i> {
 	pub id: super::super::super::super::super::Varint,
-	pub provider: super::super::super::super::Pstring1<'i>,
+	pub provider: super::super::super::super::Pstring2<'i>,
 }
 
 pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 	super::super::super::super::super::varint::serialize(&_0.id, output)?;
-	super::super::super::super::pstring_1::serialize(&_0.provider, output)?;
+	super::super::super::super::pstring_2::serialize(&_0.provider, output)?;
 	Ok(())
 }
 
 pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 	input.expect(2)?;
 	let f_id = super::super::super::super::super::varint::deserialize(input)?;
-	let f_provider = super::super::super::super::pstring_1::deserialize(input)?;
+	let f_provider = super::super::super::super::pstring_2::deserialize(input)?;
 	Ok(Ty {
 		id: f_id,
 		provider: f_provider,
@@ -26,13 +26,13 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 
 pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
 	super::super::super::super::super::varint::size_of(&_0.id)
-		+ super::super::super::super::pstring_1::size_of(&_0.provider)
+		+ super::super::super::super::pstring_2::size_of(&_0.provider)
 }
 
 pub fn view<'i>(_0: &'i super::super::super::super::super::bifrostlink::internal::pipe_connected::Request) -> Ty<'i> {
 	Ty {
 		id: ::core::clone::Clone::clone(&_0.id),
-		provider: super::super::super::super::pstring_1::view(&_0.provider),
+		provider: super::super::super::super::pstring_2::view(&_0.provider),
 	}
 }
 

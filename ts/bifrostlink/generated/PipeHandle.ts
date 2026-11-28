@@ -3,7 +3,7 @@
 // deno-lint-ignore-file
 import type * as pds$PipeCandidate from "./PipeCandidate.ts";
 import * as pds$array$inline_1 from "./array/inline_1.ts";
-import * as pds$pstring_1 from "./pstring_1.ts";
+import * as pds$pstring_2 from "./pstring_2.ts";
 import * as pds$varint from "./varint.ts";
 import type { Input, Output } from "../pds.ts";
 
@@ -15,18 +15,18 @@ export type Ty = {
 
 export function serialize(_0: Ty, output: Output): void {
 	pds$varint.serialize(_0.id, output);
-	pds$pstring_1.serialize(_0.hint, output);
+	pds$pstring_2.serialize(_0.hint, output);
 	pds$array$inline_1.serialize(_0.candidates, output);
 }
 
 export function deserialize(input: Input): Ty {
 	const f_id = pds$varint.deserialize(input);
-	const f_hint = pds$pstring_1.deserialize(input);
+	const f_hint = pds$pstring_2.deserialize(input);
 	const f_candidates = pds$array$inline_1.deserialize(input);
 	return { id: f_id, hint: f_hint, candidates: f_candidates };
 }
 
 export function size_of(_0: Ty): number {
-	return pds$varint.size_of(_0.id) + pds$pstring_1.size_of(_0.hint) +
+	return pds$varint.size_of(_0.id) + pds$pstring_2.size_of(_0.hint) +
 		pds$array$inline_1.size_of(_0.candidates);
 }

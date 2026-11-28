@@ -15,7 +15,7 @@ pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 	super::varint::serialize(&_0.offset, output)?;
 	super::varint::serialize(&_0.limit, output)?;
 	super::bool::serialize(&_0.fin, output)?;
-	super::option_0::serialize(&_0.probe, output)?;
+	super::option_1::serialize(&_0.probe, output)?;
 	super::varint::serialize(&_0.delay, output)?;
 	Ok(())
 }
@@ -25,7 +25,7 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	let f_offset = super::varint::deserialize(input)?;
 	let f_limit = super::varint::deserialize(input)?;
 	let f_fin = super::bool::deserialize(input)?;
-	let f_probe = super::option_0::deserialize(input)?;
+	let f_probe = super::option_1::deserialize(input)?;
 	let f_delay = super::varint::deserialize(input)?;
 	Ok(Ty {
 		offset: f_offset,
@@ -40,7 +40,7 @@ pub fn size_of(_0: &Ty) -> usize {
 	super::varint::size_of(&_0.offset)
 		+ super::varint::size_of(&_0.limit)
 		+ super::bool::size_of(&_0.fin)
-		+ super::option_0::size_of(&_0.probe)
+		+ super::option_1::size_of(&_0.probe)
 		+ super::varint::size_of(&_0.delay)
 }
 

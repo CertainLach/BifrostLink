@@ -2,7 +2,7 @@
 // deno-fmt-ignore-file
 // deno-lint-ignore-file
 import * as pds$addressIndex from "./addressIndex.ts";
-import * as pds$option_1 from "./option_1.ts";
+import * as pds$option_2 from "./option_2.ts";
 import * as pds$restBuffer from "./restBuffer.ts";
 import * as pds$varint from "./varint.ts";
 import type { Input, Output } from "../pds.ts";
@@ -19,7 +19,7 @@ export function serialize(_0: Ty, output: Output): void {
 	pds$varint.serialize(_0.rid, output);
 	pds$addressIndex.serialize(_0.from, output);
 	pds$addressIndex.serialize(_0.to, output);
-	pds$option_1.serialize(_0.error, output);
+	pds$option_2.serialize(_0.error, output);
 	pds$restBuffer.serialize(_0.body, output);
 }
 
@@ -27,13 +27,13 @@ export function deserialize(input: Input): Ty {
 	const f_rid = pds$varint.deserialize(input);
 	const f_from = pds$addressIndex.deserialize(input);
 	const f_to = pds$addressIndex.deserialize(input);
-	const f_error = pds$option_1.deserialize(input);
+	const f_error = pds$option_2.deserialize(input);
 	const f_body = pds$restBuffer.deserialize(input);
 	return { rid: f_rid, from: f_from, to: f_to, error: f_error, body: f_body };
 }
 
 export function size_of(_0: Ty): number {
 	return pds$varint.size_of(_0.rid) + pds$addressIndex.size_of(_0.from) +
-		pds$addressIndex.size_of(_0.to) + pds$option_1.size_of(_0.error) +
+		pds$addressIndex.size_of(_0.to) + pds$option_2.size_of(_0.error) +
 		pds$restBuffer.size_of(_0.body);
 }

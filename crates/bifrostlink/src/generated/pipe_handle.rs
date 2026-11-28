@@ -11,7 +11,7 @@ pub struct PipeHandle {
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 	super::varint::serialize(&_0.id, output)?;
-	super::pstring_1::serialize(&_0.hint, output)?;
+	super::pstring_2::serialize(&_0.hint, output)?;
 	super::array::inline_1::serialize(&_0.candidates, output)?;
 	Ok(())
 }
@@ -19,7 +19,7 @@ pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	input.expect(3)?;
 	let f_id = super::varint::deserialize(input)?;
-	let f_hint = super::pstring_1::deserialize(input)?;
+	let f_hint = super::pstring_2::deserialize(input)?;
 	let f_candidates = super::array::inline_1::deserialize(input)?;
 	Ok(Ty {
 		id: f_id,
@@ -30,7 +30,7 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 
 pub fn size_of(_0: &Ty) -> usize {
 	super::varint::size_of(&_0.id)
-		+ super::pstring_1::size_of(&_0.hint)
+		+ super::pstring_2::size_of(&_0.hint)
 		+ super::array::inline_1::size_of(&_0.candidates)
 }
 

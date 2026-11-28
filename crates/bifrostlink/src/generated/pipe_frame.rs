@@ -19,7 +19,7 @@ pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 		Ty::Probe(__v) => super::varint::serialize(__v, output),
 		Ty::Ack(__v) => super::pipe_ack::serialize(__v, output),
 		Ty::Stop => Ok(()),
-		Ty::Reset(__v) => super::pstring_1::serialize(__v, output),
+		Ty::Reset(__v) => super::pstring_2::serialize(__v, output),
 		Ty::Blocked(__v) => super::varint::serialize(__v, output),
 	}
 }
@@ -41,7 +41,7 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 		return Ok(Ty::Stop);
 	}
 	if *__tag == 4_u8 {
-		return Ok(Ty::Reset(super::pstring_1::deserialize(input)?));
+		return Ok(Ty::Reset(super::pstring_2::deserialize(input)?));
 	}
 	if *__tag == 5_u8 {
 		return Ok(Ty::Blocked(super::varint::deserialize(input)?));
@@ -56,7 +56,7 @@ pub fn size_of(_0: &Ty) -> usize {
 			Ty::Probe(__v) => super::varint::size_of(__v),
 			Ty::Ack(__v) => super::pipe_ack::size_of(__v),
 			Ty::Stop => 0,
-			Ty::Reset(__v) => super::pstring_1::size_of(__v),
+			Ty::Reset(__v) => super::pstring_2::size_of(__v),
 			Ty::Blocked(__v) => super::varint::size_of(__v),
 		}
 }

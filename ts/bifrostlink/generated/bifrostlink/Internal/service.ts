@@ -7,6 +7,12 @@ import * as pds$bifrostlink$Internal$datagram$Request from "./datagram/Request.t
 import * as pds$bifrostlink$Internal$pipe_connected$Request from "./pipe_connected/Request.ts";
 import * as pds$bifrostlink$Internal$pipe_failed$Request from "./pipe_failed/Request.ts";
 import * as pds$bifrostlink$Internal$pipe_frame$Request from "./pipe_frame/Request.ts";
+import * as pds$bifrostlink$Internal$pipe_join$Request from "./pipe_join/Request.ts";
+import * as pds$bifrostlink$Internal$pipe_join_failed$Request from "./pipe_join_failed/Request.ts";
+import * as pds$bifrostlink$Internal$pipe_joined$Request from "./pipe_joined/Request.ts";
+import * as pds$bifrostlink$Internal$pipe_leave$Request from "./pipe_leave/Request.ts";
+import * as pds$bifrostlink$Internal$pipe_offer$Request from "./pipe_offer/Request.ts";
+import * as pds$bifrostlink$Internal$pipe_release$Request from "./pipe_release/Request.ts";
 import * as pds$bifrostlink$Internal$remove_forwarded$Request from "./remove_forwarded/Request.ts";
 import * as pds$bifrostlink$Internal$remove_forwarded$Response from "./remove_forwarded/Response.ts";
 import * as pds$bifrostlink$Internal$resource_dropped$Request from "./resource_dropped/Request.ts";
@@ -26,6 +32,12 @@ export const method = {
 	pipe_failed: 6n,
 	pipe_frame: 7n,
 	datagram: 8n,
+	pipe_join: 9n,
+	pipe_joined: 10n,
+	pipe_join_failed: 11n,
+	pipe_offer: 12n,
+	pipe_leave: 13n,
+	pipe_release: 14n,
 } as const;
 
 export interface Server<A> {
@@ -67,6 +79,30 @@ export interface Server<A> {
 	datagram(
 		from: A,
 		request: pds$bifrostlink$Internal$datagram$Request.Ty,
+	): Promise<void> | void;
+	pipe_join(
+		from: A,
+		request: pds$bifrostlink$Internal$pipe_join$Request.Ty,
+	): Promise<void> | void;
+	pipe_joined(
+		from: A,
+		request: pds$bifrostlink$Internal$pipe_joined$Request.Ty,
+	): Promise<void> | void;
+	pipe_join_failed(
+		from: A,
+		request: pds$bifrostlink$Internal$pipe_join_failed$Request.Ty,
+	): Promise<void> | void;
+	pipe_offer(
+		from: A,
+		request: pds$bifrostlink$Internal$pipe_offer$Request.Ty,
+	): Promise<void> | void;
+	pipe_leave(
+		from: A,
+		request: pds$bifrostlink$Internal$pipe_leave$Request.Ty,
+	): Promise<void> | void;
+	pipe_release(
+		from: A,
+		request: pds$bifrostlink$Internal$pipe_release$Request.Ty,
 	): Promise<void> | void;
 }
 
@@ -174,6 +210,72 @@ export function register_endpoints<A>(server: Server<A>, rpc: Rpc<A>): void {
 			await server.datagram(from, request);
 		},
 	);
+	rpc.registerNotification(
+		SERVICE_ID,
+		method.pipe_join,
+		false,
+		async (from: A, call: Call<A>) => {
+			const request = call.decode(
+				pds$bifrostlink$Internal$pipe_join$Request.deserialize,
+			);
+			await server.pipe_join(from, request);
+		},
+	);
+	rpc.registerNotification(
+		SERVICE_ID,
+		method.pipe_joined,
+		false,
+		async (from: A, call: Call<A>) => {
+			const request = call.decode(
+				pds$bifrostlink$Internal$pipe_joined$Request.deserialize,
+			);
+			await server.pipe_joined(from, request);
+		},
+	);
+	rpc.registerNotification(
+		SERVICE_ID,
+		method.pipe_join_failed,
+		false,
+		async (from: A, call: Call<A>) => {
+			const request = call.decode(
+				pds$bifrostlink$Internal$pipe_join_failed$Request.deserialize,
+			);
+			await server.pipe_join_failed(from, request);
+		},
+	);
+	rpc.registerNotification(
+		SERVICE_ID,
+		method.pipe_offer,
+		false,
+		async (from: A, call: Call<A>) => {
+			const request = call.decode(
+				pds$bifrostlink$Internal$pipe_offer$Request.deserialize,
+			);
+			await server.pipe_offer(from, request);
+		},
+	);
+	rpc.registerNotification(
+		SERVICE_ID,
+		method.pipe_leave,
+		false,
+		async (from: A, call: Call<A>) => {
+			const request = call.decode(
+				pds$bifrostlink$Internal$pipe_leave$Request.deserialize,
+			);
+			await server.pipe_leave(from, request);
+		},
+	);
+	rpc.registerNotification(
+		SERVICE_ID,
+		method.pipe_release,
+		false,
+		async (from: A, call: Call<A>) => {
+			const request = call.decode(
+				pds$bifrostlink$Internal$pipe_release$Request.deserialize,
+			);
+			await server.pipe_release(from, request);
+		},
+	);
 }
 
 export class Client<A> {
@@ -272,6 +374,64 @@ export class Client<A> {
 			method.datagram,
 			(output) =>
 				pds$bifrostlink$Internal$datagram$Request.serialize(request, output),
+		);
+	}
+
+	pipe_join(request: pds$bifrostlink$Internal$pipe_join$Request.Ty): void {
+		this.remote.notify(
+			SERVICE_ID,
+			method.pipe_join,
+			(output) =>
+				pds$bifrostlink$Internal$pipe_join$Request.serialize(request, output),
+		);
+	}
+
+	pipe_joined(request: pds$bifrostlink$Internal$pipe_joined$Request.Ty): void {
+		this.remote.notify(
+			SERVICE_ID,
+			method.pipe_joined,
+			(output) =>
+				pds$bifrostlink$Internal$pipe_joined$Request.serialize(request, output),
+		);
+	}
+
+	pipe_join_failed(
+		request: pds$bifrostlink$Internal$pipe_join_failed$Request.Ty,
+	): void {
+		this.remote.notify(
+			SERVICE_ID,
+			method.pipe_join_failed,
+			(output) =>
+				pds$bifrostlink$Internal$pipe_join_failed$Request.serialize(request, output),
+		);
+	}
+
+	pipe_offer(request: pds$bifrostlink$Internal$pipe_offer$Request.Ty): void {
+		this.remote.notify(
+			SERVICE_ID,
+			method.pipe_offer,
+			(output) =>
+				pds$bifrostlink$Internal$pipe_offer$Request.serialize(request, output),
+		);
+	}
+
+	pipe_leave(request: pds$bifrostlink$Internal$pipe_leave$Request.Ty): void {
+		this.remote.notify(
+			SERVICE_ID,
+			method.pipe_leave,
+			(output) =>
+				pds$bifrostlink$Internal$pipe_leave$Request.serialize(request, output),
+		);
+	}
+
+	pipe_release(
+		request: pds$bifrostlink$Internal$pipe_release$Request.Ty,
+	): void {
+		this.remote.notify(
+			SERVICE_ID,
+			method.pipe_release,
+			(output) =>
+				pds$bifrostlink$Internal$pipe_release$Request.serialize(request, output),
 		);
 	}
 }

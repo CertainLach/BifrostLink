@@ -6,6 +6,12 @@ pub mod datagram;
 pub mod pipe_connected;
 pub mod pipe_failed;
 pub mod pipe_frame;
+pub mod pipe_join;
+pub mod pipe_join_failed;
+pub mod pipe_joined;
+pub mod pipe_leave;
+pub mod pipe_offer;
+pub mod pipe_release;
 pub mod remove_forwarded;
 pub mod resource_dropped;
 pub mod update_forwarded;
@@ -23,6 +29,12 @@ pub mod method {
 	pub const PIPE_FAILED: u64 = 6;
 	pub const PIPE_FRAME: u64 = 7;
 	pub const DATAGRAM: u64 = 8;
+	pub const PIPE_JOIN: u64 = 9;
+	pub const PIPE_JOINED: u64 = 10;
+	pub const PIPE_JOIN_FAILED: u64 = 11;
+	pub const PIPE_OFFER: u64 = 12;
+	pub const PIPE_LEAVE: u64 = 13;
+	pub const PIPE_RELEASE: u64 = 14;
 }
 
 pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
@@ -82,6 +94,44 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 		from: C::Address,
 		channel: super::super::Varint,
 		payload: super::super::RestBuffer,
+	) -> impl ::core::future::Future<Output = ()> + Send;
+	fn pipe_join(
+		&self,
+		from: C::Address,
+		token: Vec<u8>,
+		offerer: super::super::Bool,
+	) -> impl ::core::future::Future<Output = ()> + Send;
+	fn pipe_joined(
+		&self,
+		from: C::Address,
+		token: Vec<u8>,
+		offerer: super::super::Bool,
+		peer: super::super::Address,
+		handle: Option<super::super::PipeHandle>,
+	) -> impl ::core::future::Future<Output = ()> + Send;
+	fn pipe_join_failed(
+		&self,
+		from: C::Address,
+		token: Vec<u8>,
+		offerer: super::super::Bool,
+		error: String,
+	) -> impl ::core::future::Future<Output = ()> + Send;
+	fn pipe_offer(
+		&self,
+		from: C::Address,
+		token: Vec<u8>,
+		handle: super::super::PipeHandle,
+	) -> impl ::core::future::Future<Output = ()> + Send;
+	fn pipe_leave(
+		&self,
+		from: C::Address,
+		token: Vec<u8>,
+		offerer: super::super::Bool,
+	) -> impl ::core::future::Future<Output = ()> + Send;
+	fn pipe_release(
+		&self,
+		from: C::Address,
+		id: super::super::Varint,
 	) -> impl ::core::future::Future<Output = ()> + Send;
 
 	fn register_endpoints(self, rpc: &::bifrostlink::Rpc<C>)
@@ -280,6 +330,134 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 				},
 			);
 		}
+		{
+			let __this = __this.clone();
+			rpc.__register_notification(
+				SERVICE_ID,
+				method::PIPE_JOIN,
+				false,
+				move |__from: C::Address, __call: ::bifrostlink::__private::Call<C>| {
+					let __this = __this.clone();
+					async move {
+						let ::core::result::Result::Ok(self::pipe_join::Request {
+							token: __0,
+							offerer: __1,
+						}) = __call.decode(self::pipe_join::request::deserialize)
+						else {
+							return;
+						};
+						__this.pipe_join(__from, __0, __1).await
+					}
+				},
+			);
+		}
+		{
+			let __this = __this.clone();
+			rpc.__register_notification(
+				SERVICE_ID,
+				method::PIPE_JOINED,
+				false,
+				move |__from: C::Address, __call: ::bifrostlink::__private::Call<C>| {
+					let __this = __this.clone();
+					async move {
+						let ::core::result::Result::Ok(self::pipe_joined::Request {
+							token: __0,
+							offerer: __1,
+							peer: __2,
+							handle: __3,
+						}) = __call.decode(self::pipe_joined::request::deserialize)
+						else {
+							return;
+						};
+						__this.pipe_joined(__from, __0, __1, __2, __3).await
+					}
+				},
+			);
+		}
+		{
+			let __this = __this.clone();
+			rpc.__register_notification(
+				SERVICE_ID,
+				method::PIPE_JOIN_FAILED,
+				false,
+				move |__from: C::Address, __call: ::bifrostlink::__private::Call<C>| {
+					let __this = __this.clone();
+					async move {
+						let ::core::result::Result::Ok(self::pipe_join_failed::Request {
+							token: __0,
+							offerer: __1,
+							error: __2,
+						}) = __call.decode(self::pipe_join_failed::request::deserialize)
+						else {
+							return;
+						};
+						__this.pipe_join_failed(__from, __0, __1, __2).await
+					}
+				},
+			);
+		}
+		{
+			let __this = __this.clone();
+			rpc.__register_notification(
+				SERVICE_ID,
+				method::PIPE_OFFER,
+				false,
+				move |__from: C::Address, __call: ::bifrostlink::__private::Call<C>| {
+					let __this = __this.clone();
+					async move {
+						let ::core::result::Result::Ok(self::pipe_offer::Request {
+							token: __0,
+							handle: __1,
+						}) = __call.decode(self::pipe_offer::request::deserialize)
+						else {
+							return;
+						};
+						__this.pipe_offer(__from, __0, __1).await
+					}
+				},
+			);
+		}
+		{
+			let __this = __this.clone();
+			rpc.__register_notification(
+				SERVICE_ID,
+				method::PIPE_LEAVE,
+				false,
+				move |__from: C::Address, __call: ::bifrostlink::__private::Call<C>| {
+					let __this = __this.clone();
+					async move {
+						let ::core::result::Result::Ok(self::pipe_leave::Request {
+							token: __0,
+							offerer: __1,
+						}) = __call.decode(self::pipe_leave::request::deserialize)
+						else {
+							return;
+						};
+						__this.pipe_leave(__from, __0, __1).await
+					}
+				},
+			);
+		}
+		{
+			let __this = __this.clone();
+			rpc.__register_notification(
+				SERVICE_ID,
+				method::PIPE_RELEASE,
+				false,
+				move |__from: C::Address, __call: ::bifrostlink::__private::Call<C>| {
+					let __this = __this.clone();
+					async move {
+						let ::core::result::Result::Ok(self::pipe_release::Request {
+							id: __0,
+						}) = __call.decode(self::pipe_release::request::deserialize)
+						else {
+							return;
+						};
+						__this.pipe_release(__from, __0).await
+					}
+				},
+			);
+		}
 	}
 }
 
@@ -425,6 +603,86 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		self.remote
 			.__notify(SERVICE_ID, method::DATAGRAM, |__output| {
 				self::datagram::request::serialize(&__request, __output)
+			})
+	}
+
+	pub fn pipe_join(
+		&self,
+		token: Vec<u8>,
+		offerer: super::super::Bool,
+	) -> ::core::result::Result<(), C::Error> {
+		let __request = self::pipe_join::Request { token, offerer };
+		self.remote
+			.__notify(SERVICE_ID, method::PIPE_JOIN, |__output| {
+				self::pipe_join::request::serialize(&__request, __output)
+			})
+	}
+
+	pub fn pipe_joined(
+		&self,
+		token: Vec<u8>,
+		offerer: super::super::Bool,
+		peer: super::super::Address,
+		handle: Option<super::super::PipeHandle>,
+	) -> ::core::result::Result<(), C::Error> {
+		let __request = self::pipe_joined::Request {
+			token,
+			offerer,
+			peer,
+			handle,
+		};
+		self.remote
+			.__notify(SERVICE_ID, method::PIPE_JOINED, |__output| {
+				self::pipe_joined::request::serialize(&__request, __output)
+			})
+	}
+
+	pub fn pipe_join_failed(
+		&self,
+		token: Vec<u8>,
+		offerer: super::super::Bool,
+		error: String,
+	) -> ::core::result::Result<(), C::Error> {
+		let __request = self::pipe_join_failed::Request {
+			token,
+			offerer,
+			error,
+		};
+		self.remote
+			.__notify(SERVICE_ID, method::PIPE_JOIN_FAILED, |__output| {
+				self::pipe_join_failed::request::serialize(&__request, __output)
+			})
+	}
+
+	pub fn pipe_offer(
+		&self,
+		token: Vec<u8>,
+		handle: super::super::PipeHandle,
+	) -> ::core::result::Result<(), C::Error> {
+		let __request = self::pipe_offer::Request { token, handle };
+		self.remote
+			.__notify(SERVICE_ID, method::PIPE_OFFER, |__output| {
+				self::pipe_offer::request::serialize(&__request, __output)
+			})
+	}
+
+	pub fn pipe_leave(
+		&self,
+		token: Vec<u8>,
+		offerer: super::super::Bool,
+	) -> ::core::result::Result<(), C::Error> {
+		let __request = self::pipe_leave::Request { token, offerer };
+		self.remote
+			.__notify(SERVICE_ID, method::PIPE_LEAVE, |__output| {
+				self::pipe_leave::request::serialize(&__request, __output)
+			})
+	}
+
+	pub fn pipe_release(&self, id: super::super::Varint) -> ::core::result::Result<(), C::Error> {
+		let __request = self::pipe_release::Request { id };
+		self.remote
+			.__notify(SERVICE_ID, method::PIPE_RELEASE, |__output| {
+				self::pipe_release::request::serialize(&__request, __output)
 			})
 	}
 }

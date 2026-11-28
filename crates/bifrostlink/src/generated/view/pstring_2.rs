@@ -24,6 +24,6 @@ pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
 	super::super::varint::size_of(&_0.len().try_into().unwrap_or_default()) + _0.len()
 }
 
-pub fn view<'i>(_0: &'i super::super::Pstring1) -> Ty<'i> {
+pub fn view<'i>(_0: &'i super::super::Pstring2) -> Ty<'i> {
 	_0.as_str()
 }

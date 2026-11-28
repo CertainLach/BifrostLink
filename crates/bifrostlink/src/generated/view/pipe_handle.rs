@@ -5,13 +5,13 @@ use crate::pds::{Input, Output, Result};
 #[derive(Debug, Clone, PartialEq)]
 pub struct PipeHandle<'i> {
 	pub id: super::super::Varint,
-	pub hint: super::Pstring1<'i>,
+	pub hint: super::Pstring2<'i>,
 	pub candidates: super::array::Inline1<'i>,
 }
 
 pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 	super::super::varint::serialize(&_0.id, output)?;
-	super::pstring_1::serialize(&_0.hint, output)?;
+	super::pstring_2::serialize(&_0.hint, output)?;
 	super::array::inline_1::serialize(&_0.candidates, output)?;
 	Ok(())
 }
@@ -19,7 +19,7 @@ pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 	input.expect(3)?;
 	let f_id = super::super::varint::deserialize(input)?;
-	let f_hint = super::pstring_1::deserialize(input)?;
+	let f_hint = super::pstring_2::deserialize(input)?;
 	let f_candidates = super::array::inline_1::deserialize(input)?;
 	Ok(Ty {
 		id: f_id,
@@ -30,14 +30,14 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 
 pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
 	super::super::varint::size_of(&_0.id)
-		+ super::pstring_1::size_of(&_0.hint)
+		+ super::pstring_2::size_of(&_0.hint)
 		+ super::array::inline_1::size_of(&_0.candidates)
 }
 
 pub fn view<'i>(_0: &'i super::super::PipeHandle) -> Ty<'i> {
 	Ty {
 		id: ::core::clone::Clone::clone(&_0.id),
-		hint: super::pstring_1::view(&_0.hint),
+		hint: super::pstring_2::view(&_0.hint),
 		candidates: super::array::inline_1::view(&_0.candidates),
 	}
 }

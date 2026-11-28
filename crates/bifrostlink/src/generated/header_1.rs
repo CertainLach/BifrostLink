@@ -15,7 +15,7 @@ pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 	super::varint::serialize(&_0.rid, output)?;
 	super::address_index::serialize(&_0.from, output)?;
 	super::address_index::serialize(&_0.to, output)?;
-	super::option_1::serialize(&_0.error, output)?;
+	super::option_2::serialize(&_0.error, output)?;
 	super::rest_buffer::serialize(&_0.body, output)?;
 	Ok(())
 }
@@ -25,7 +25,7 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	let f_rid = super::varint::deserialize(input)?;
 	let f_from = super::address_index::deserialize(input)?;
 	let f_to = super::address_index::deserialize(input)?;
-	let f_error = super::option_1::deserialize(input)?;
+	let f_error = super::option_2::deserialize(input)?;
 	let f_body = super::rest_buffer::deserialize(input)?;
 	Ok(Ty {
 		rid: f_rid,
@@ -40,7 +40,7 @@ pub fn size_of(_0: &Ty) -> usize {
 	super::varint::size_of(&_0.rid)
 		+ super::address_index::size_of(&_0.from)
 		+ super::address_index::size_of(&_0.to)
-		+ super::option_1::size_of(&_0.error)
+		+ super::option_2::size_of(&_0.error)
 		+ super::rest_buffer::size_of(&_0.body)
 }
 

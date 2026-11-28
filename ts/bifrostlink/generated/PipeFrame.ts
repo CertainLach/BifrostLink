@@ -3,7 +3,7 @@
 // deno-lint-ignore-file
 import * as pds$PipeAck from "./PipeAck.ts";
 import * as pds$PipeData from "./PipeData.ts";
-import * as pds$pstring_1 from "./pstring_1.ts";
+import * as pds$pstring_2 from "./pstring_2.ts";
 import * as pds$u8 from "./u8.ts";
 import * as pds$varint from "./varint.ts";
 import { type Input, type Output, PdsError } from "../pds.ts";
@@ -31,7 +31,7 @@ export function serialize(_0: Ty, output: Output): void {
 		case "stop":
 			return;
 		case "reset":
-			pds$pstring_1.serialize(_0.value, output);
+			pds$pstring_2.serialize(_0.value, output);
 			return;
 		case "blocked":
 			pds$varint.serialize(_0.value, output);
@@ -54,7 +54,7 @@ export function deserialize(input: Input): Ty {
 		return { kind: "stop" };
 	}
 	if (__tag === 4) {
-		return { kind: "reset", value: pds$pstring_1.deserialize(input) };
+		return { kind: "reset", value: pds$pstring_2.deserialize(input) };
 	}
 	if (__tag === 5) {
 		return { kind: "blocked", value: pds$varint.deserialize(input) };
@@ -73,7 +73,7 @@ export function size_of(_0: Ty): number {
 		case "stop":
 			return pds$u8.size_of(virtual_tag(_0));
 		case "reset":
-			return pds$u8.size_of(virtual_tag(_0)) + pds$pstring_1.size_of(_0.value);
+			return pds$u8.size_of(virtual_tag(_0)) + pds$pstring_2.size_of(_0.value);
 		case "blocked":
 			return pds$u8.size_of(virtual_tag(_0)) + pds$varint.size_of(_0.value);
 	}

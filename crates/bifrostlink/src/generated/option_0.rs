@@ -2,19 +2,19 @@
 #![cfg_attr(rustfmt, rustfmt::skip)]
 use crate::pds::{Input, Output, Result};
 
-pub type Ty = Option<super::Varint>;
+pub type Ty = Option<super::PipeHandle>;
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 	super::bool::serialize(&_0.is_some(), output)?;
 	if let Some(v) = _0 {
-		super::varint::serialize(v, output)?;
+		super::pipe_handle::serialize(v, output)?;
 	}
 	Ok(())
 }
 
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	Ok(if super::bool::deserialize(input)? {
-		Some(super::varint::deserialize(input)?)
+		Some(super::pipe_handle::deserialize(input)?)
 	} else {
 		None
 	})
@@ -23,7 +23,7 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 pub fn size_of(_0: &Ty) -> usize {
 	let mut n = super::bool::size_of(&_0.is_some());
 	if let Some(v) = _0 {
-		n += super::varint::size_of(v);
+		n += super::pipe_handle::size_of(v);
 	}
 	n
 }

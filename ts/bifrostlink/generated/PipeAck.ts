@@ -2,7 +2,7 @@
 // deno-fmt-ignore-file
 // deno-lint-ignore-file
 import * as pds$bool from "./bool.ts";
-import * as pds$option_0 from "./option_0.ts";
+import * as pds$option_1 from "./option_1.ts";
 import * as pds$varint from "./varint.ts";
 import type { Input, Output } from "../pds.ts";
 
@@ -18,7 +18,7 @@ export function serialize(_0: Ty, output: Output): void {
 	pds$varint.serialize(_0.offset, output);
 	pds$varint.serialize(_0.limit, output);
 	pds$bool.serialize(_0.fin, output);
-	pds$option_0.serialize(_0.probe, output);
+	pds$option_1.serialize(_0.probe, output);
 	pds$varint.serialize(_0.delay, output);
 }
 
@@ -26,7 +26,7 @@ export function deserialize(input: Input): Ty {
 	const f_offset = pds$varint.deserialize(input);
 	const f_limit = pds$varint.deserialize(input);
 	const f_fin = pds$bool.deserialize(input);
-	const f_probe = pds$option_0.deserialize(input);
+	const f_probe = pds$option_1.deserialize(input);
 	const f_delay = pds$varint.deserialize(input);
 	return {
 		offset: f_offset,
@@ -39,6 +39,6 @@ export function deserialize(input: Input): Ty {
 
 export function size_of(_0: Ty): number {
 	return pds$varint.size_of(_0.offset) + pds$varint.size_of(_0.limit) +
-		pds$bool.size_of(_0.fin) + pds$option_0.size_of(_0.probe) +
+		pds$bool.size_of(_0.fin) + pds$option_1.size_of(_0.probe) +
 		pds$varint.size_of(_0.delay);
 }
