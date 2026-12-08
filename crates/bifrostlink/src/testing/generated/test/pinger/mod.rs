@@ -107,7 +107,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				SERVICE_ID,
 				method::PING,
 				|__output| self::ping::request::serialize(&__request, __output),
-				self::ping::response::deserialize,
+				|__input| self::ping::response::deserialize(__input),
 			)
 			.await
 	}

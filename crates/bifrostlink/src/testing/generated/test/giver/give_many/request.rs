@@ -8,18 +8,19 @@ pub struct Request {
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
-	super::super::super::super::array::inline_0::serialize(&_0.res, output)?;
+	super::super::super::super::varint_resource_array_inline_varint::serialize(&_0.res, output)?;
 	Ok(())
 }
 
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	input.expect(1)?;
-	let f_res = super::super::super::super::array::inline_0::deserialize(input)?;
+	let f_res =
+		super::super::super::super::varint_resource_array_inline_varint::deserialize(input)?;
 	Ok(Ty { res: f_res })
 }
 
 pub fn size_of(_0: &Ty) -> usize {
-	super::super::super::super::array::inline_0::size_of(&_0.res)
+	super::super::super::super::varint_resource_array_inline_varint::size_of(&_0.res)
 }
 
 pub type Ty = Request;

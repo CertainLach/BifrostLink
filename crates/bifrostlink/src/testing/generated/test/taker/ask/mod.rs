@@ -4,4 +4,4 @@ pub mod request;
 
 pub use self::request::Request;
 pub use self::response::Ty as Response;
-pub use super::super::super::resource_0 as response;
+pub use super::super::super::varint_resource as response;

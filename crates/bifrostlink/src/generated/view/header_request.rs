@@ -3,12 +3,12 @@
 use crate::pds::{Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct Header0<'i> {
+pub struct HeaderRequest<'i> {
 	pub sender: super::AddressIndex<'i>,
 	pub receiver: super::AddressIndex<'i>,
 	pub service: super::super::U32,
 	pub method: super::super::Varint,
-	pub rid: super::super::Option1,
+	pub rid: super::super::VarintOption,
 	pub body: super::RestBuffer<'i>,
 }
 
@@ -17,7 +17,7 @@ pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 	super::address_index::serialize(&_0.receiver, output)?;
 	super::super::u32::serialize(&_0.service, output)?;
 	super::super::varint::serialize(&_0.method, output)?;
-	super::super::option_1::serialize(&_0.rid, output)?;
+	super::super::varint_option::serialize(&_0.rid, output)?;
 	super::rest_buffer::serialize(&_0.body, output)?;
 	Ok(())
 }
@@ -28,7 +28,7 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 	let f_receiver = super::address_index::deserialize(input)?;
 	let f_service = super::super::u32::deserialize(input)?;
 	let f_method = super::super::varint::deserialize(input)?;
-	let f_rid = super::super::option_1::deserialize(input)?;
+	let f_rid = super::super::varint_option::deserialize(input)?;
 	let f_body = super::rest_buffer::deserialize(input)?;
 	Ok(Ty {
 		sender: f_sender,
@@ -45,11 +45,11 @@ pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
 		+ super::address_index::size_of(&_0.receiver)
 		+ super::super::u32::size_of(&_0.service)
 		+ super::super::varint::size_of(&_0.method)
-		+ super::super::option_1::size_of(&_0.rid)
+		+ super::super::varint_option::size_of(&_0.rid)
 		+ super::rest_buffer::size_of(&_0.body)
 }
 
-pub fn view<'i>(_0: &'i super::super::Header0) -> Ty<'i> {
+pub fn view<'i>(_0: &'i super::super::HeaderRequest) -> Ty<'i> {
 	Ty {
 		sender: super::address_index::view(&_0.sender),
 		receiver: super::address_index::view(&_0.receiver),
@@ -60,4 +60,4 @@ pub fn view<'i>(_0: &'i super::super::Header0) -> Ty<'i> {
 	}
 }
 
-pub type Ty<'i> = Header0<'i>;
+pub type Ty<'i> = HeaderRequest<'i>;

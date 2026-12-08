@@ -3,11 +3,11 @@
 use crate::pds::{Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct Header1<'i> {
+pub struct HeaderResponse<'i> {
 	pub rid: super::super::Varint,
 	pub from: super::AddressIndex<'i>,
 	pub to: super::AddressIndex<'i>,
-	pub error: super::Option2<'i>,
+	pub error: super::PstringVarintOption<'i>,
 	pub body: super::RestBuffer<'i>,
 }
 
@@ -15,7 +15,7 @@ pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 	super::super::varint::serialize(&_0.rid, output)?;
 	super::address_index::serialize(&_0.from, output)?;
 	super::address_index::serialize(&_0.to, output)?;
-	super::option_2::serialize(&_0.error, output)?;
+	super::pstring_varint_option::serialize(&_0.error, output)?;
 	super::rest_buffer::serialize(&_0.body, output)?;
 	Ok(())
 }
@@ -25,7 +25,7 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 	let f_rid = super::super::varint::deserialize(input)?;
 	let f_from = super::address_index::deserialize(input)?;
 	let f_to = super::address_index::deserialize(input)?;
-	let f_error = super::option_2::deserialize(input)?;
+	let f_error = super::pstring_varint_option::deserialize(input)?;
 	let f_body = super::rest_buffer::deserialize(input)?;
 	Ok(Ty {
 		rid: f_rid,
@@ -40,18 +40,18 @@ pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
 	super::super::varint::size_of(&_0.rid)
 		+ super::address_index::size_of(&_0.from)
 		+ super::address_index::size_of(&_0.to)
-		+ super::option_2::size_of(&_0.error)
+		+ super::pstring_varint_option::size_of(&_0.error)
 		+ super::rest_buffer::size_of(&_0.body)
 }
 
-pub fn view<'i>(_0: &'i super::super::Header1) -> Ty<'i> {
+pub fn view<'i>(_0: &'i super::super::HeaderResponse) -> Ty<'i> {
 	Ty {
 		rid: ::core::clone::Clone::clone(&_0.rid),
 		from: super::address_index::view(&_0.from),
 		to: super::address_index::view(&_0.to),
-		error: super::option_2::view(&_0.error),
+		error: super::pstring_varint_option::view(&_0.error),
 		body: super::rest_buffer::view(&_0.body),
 	}
 }
 
-pub type Ty<'i> = Header1<'i>;
+pub type Ty<'i> = HeaderResponse<'i>;

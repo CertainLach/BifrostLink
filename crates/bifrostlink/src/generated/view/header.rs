@@ -4,15 +4,15 @@ use crate::pds::{Error, Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Header<'i> {
-	Request(super::Header0<'i>),
-	Response(super::Header1<'i>),
+	Request(super::HeaderRequest<'i>),
+	Response(super::HeaderResponse<'i>),
 }
 
 pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 	super::super::u8::serialize(&virtual_tag(_0), output)?;
 	match _0 {
-		Ty::Request(__v) => super::header_0::serialize(__v, output),
-		Ty::Response(__v) => super::header_1::serialize(__v, output),
+		Ty::Request(__v) => super::header_request::serialize(__v, output),
+		Ty::Response(__v) => super::header_response::serialize(__v, output),
 	}
 }
 
@@ -21,10 +21,10 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 	let __tagv = super::super::u8::deserialize(input)?;
 	let __tag = &__tagv;
 	if *__tag == 0_u8 {
-		return Ok(Ty::Request(super::header_0::deserialize(input)?));
+		return Ok(Ty::Request(super::header_request::deserialize(input)?));
 	}
 	if *__tag == 1_u8 {
-		return Ok(Ty::Response(super::header_1::deserialize(input)?));
+		return Ok(Ty::Response(super::header_response::deserialize(input)?));
 	}
 	Err(Error::InvalidValue)
 }
@@ -32,8 +32,8 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
 	super::super::u8::size_of(&virtual_tag(_0))
 		+ match _0 {
-			Ty::Request(__v) => super::header_0::size_of(__v),
-			Ty::Response(__v) => super::header_1::size_of(__v),
+			Ty::Request(__v) => super::header_request::size_of(__v),
+			Ty::Response(__v) => super::header_response::size_of(__v),
 		}
 }
 
@@ -53,8 +53,8 @@ pub fn virtual_tag<'i>(_0: &Ty<'i>) -> super::super::U8 {
 
 pub fn view<'i>(_0: &'i super::super::Header) -> Ty<'i> {
 	match _0 {
-		super::super::Header::Request(__v) => Ty::Request(super::header_0::view(__v)),
-		super::super::Header::Response(__v) => Ty::Response(super::header_1::view(__v)),
+		super::super::Header::Request(__v) => Ty::Request(super::header_request::view(__v)),
+		super::super::Header::Response(__v) => Ty::Response(super::header_response::view(__v)),
 	}
 }
 

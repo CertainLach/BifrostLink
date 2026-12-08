@@ -4,19 +4,19 @@ use crate::pds::{Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Request<'i> {
-	pub token: super::super::super::super::buffer::Inline0<'i>,
+	pub token: super::super::super::super::BufferInlineVarint<'i>,
 	pub offerer: super::super::super::super::super::Bool,
 }
 
 pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
-	super::super::super::super::buffer::inline_0::serialize(&_0.token, output)?;
+	super::super::super::super::buffer_inline_varint::serialize(&_0.token, output)?;
 	super::super::super::super::super::bool::serialize(&_0.offerer, output)?;
 	Ok(())
 }
 
 pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 	input.expect(2)?;
-	let f_token = super::super::super::super::buffer::inline_0::deserialize(input)?;
+	let f_token = super::super::super::super::buffer_inline_varint::deserialize(input)?;
 	let f_offerer = super::super::super::super::super::bool::deserialize(input)?;
 	Ok(Ty {
 		token: f_token,
@@ -25,13 +25,13 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 }
 
 pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
-	super::super::super::super::buffer::inline_0::size_of(&_0.token)
+	super::super::super::super::buffer_inline_varint::size_of(&_0.token)
 		+ super::super::super::super::super::bool::size_of(&_0.offerer)
 }
 
 pub fn view<'i>(_0: &'i super::super::super::super::super::bifrostlink::internal::pipe_join::Request) -> Ty<'i> {
 	Ty {
-		token: super::super::super::super::buffer::inline_0::view(&_0.token),
+		token: super::super::super::super::buffer_inline_varint::view(&_0.token),
 		offerer: ::core::clone::Clone::clone(&_0.offerer),
 	}
 }

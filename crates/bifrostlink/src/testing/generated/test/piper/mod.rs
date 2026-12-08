@@ -253,7 +253,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				SERVICE_ID,
 				method::ECHO,
 				|__output| self::echo::request::serialize(&__request, __output),
-				self::echo::response::deserialize,
+				|__input| self::echo::response::deserialize(__input),
 			)
 			.await
 	}
@@ -268,7 +268,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				SERVICE_ID,
 				method::IGNORE,
 				|__output| self::ignore::request::serialize(&__request, __output),
-				self::ignore::response::deserialize,
+				|__input| self::ignore::response::deserialize(__input),
 			)
 			.await
 	}
@@ -283,7 +283,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				SERVICE_ID,
 				method::HOLD,
 				|__output| self::hold::request::serialize(&__request, __output),
-				self::hold::response::deserialize,
+				|__input| self::hold::response::deserialize(__input),
 			)
 			.await
 	}
@@ -298,7 +298,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				SERVICE_ID,
 				method::SPAWN,
 				|__output| self::spawn::request::serialize(&__request, __output),
-				self::spawn::response::deserialize,
+				|__input| self::spawn::response::deserialize(__input),
 			)
 			.await
 	}
@@ -310,7 +310,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				SERVICE_ID,
 				method::OFFER,
 				|__output| self::offer::request::serialize(&__request, __output),
-				self::offer::response::deserialize,
+				|__input| self::offer::response::deserialize(__input),
 			)
 			.await
 	}
@@ -325,7 +325,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				SERVICE_ID,
 				method::DRAIN,
 				|__output| self::drain::request::serialize(&__request, __output),
-				self::drain::response::deserialize,
+				|__input| self::drain::response::deserialize(__input),
 			)
 			.await
 	}
@@ -341,7 +341,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				SERVICE_ID,
 				method::SEND,
 				|__output| self::send::request::serialize(&__request, __output),
-				self::send::response::deserialize,
+				|__input| self::send::response::deserialize(__input),
 			)
 			.await
 	}

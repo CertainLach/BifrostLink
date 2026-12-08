@@ -2,27 +2,28 @@
 // deno-fmt-ignore-file
 // deno-lint-ignore-file
 export * as Address from "./Address.ts";
+export * as Address_array_inline_varint from "./Address_array_inline_varint.ts";
 export * as Header from "./Header.ts";
-export * as Header_0 from "./Header_0.ts";
-export * as Header_1 from "./Header_1.ts";
+export * as Header_request from "./Header_request.ts";
+export * as Header_response from "./Header_response.ts";
 export * as PipeAck from "./PipeAck.ts";
 export * as PipeCandidate from "./PipeCandidate.ts";
+export * as PipeCandidate_array_inline_varint from "./PipeCandidate_array_inline_varint.ts";
 export * as PipeCarrierHello from "./PipeCarrierHello.ts";
 export * as PipeData from "./PipeData.ts";
 export * as PipeFrame from "./PipeFrame.ts";
 export * as PipeHandle from "./PipeHandle.ts";
+export * as PipeHandle_option from "./PipeHandle_option.ts";
 export * as addressIndex from "./addressIndex.ts";
-export * as array from "./array/mod.ts";
 export * as bifrostlink from "./bifrostlink/mod.ts";
 export * as bool from "./bool.ts";
-export * as buffer from "./buffer/mod.ts";
-export * as option_0 from "./option_0.ts";
-export * as option_1 from "./option_1.ts";
-export * as option_2 from "./option_2.ts";
-export * as pstring_2 from "./pstring_2.ts";
+export * as buffer_inline_varint from "./buffer_inline_varint.ts";
+export * as pstring_varint from "./pstring_varint.ts";
+export * as pstring_varint_option from "./pstring_varint_option.ts";
 export * as restBuffer from "./restBuffer.ts";
 export * as u16 from "./u16.ts";
 export * as u32 from "./u32.ts";
 export * as u8 from "./u8.ts";
 export * as varint from "./varint.ts";
+export * as varint_option from "./varint_option.ts";
 export * as void from "./void.ts";

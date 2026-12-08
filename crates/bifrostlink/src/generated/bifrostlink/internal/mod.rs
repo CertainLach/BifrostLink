@@ -526,7 +526,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				SERVICE_ID,
 				method::REMOVE_FORWARDED,
 				|__output| self::remove_forwarded::request::serialize(&__request, __output),
-				self::remove_forwarded::response::deserialize,
+				|__input| self::remove_forwarded::response::deserialize(__input),
 			)
 			.await
 	}

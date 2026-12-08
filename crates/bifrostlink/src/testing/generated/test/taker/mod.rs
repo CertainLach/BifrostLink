@@ -106,7 +106,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				SERVICE_ID,
 				method::TAKE,
 				|__output| self::take::request::serialize(&__request, __output),
-				self::take::response::deserialize,
+				|__input| self::take::response::deserialize(__input),
 			)
 			.await
 	}
@@ -118,7 +118,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				SERVICE_ID,
 				method::ASK,
 				|__output| self::ask::request::serialize(&__request, __output),
-				self::ask::response::deserialize,
+				|__input| self::ask::response::deserialize(__input),
 			)
 			.await
 	}

@@ -2,8 +2,8 @@
 // deno-fmt-ignore-file
 // deno-lint-ignore-file
 import * as pds$bool from "../../../bool.ts";
-import * as pds$buffer$inline_0 from "../../../buffer/inline_0.ts";
-import * as pds$pstring_2 from "../../../pstring_2.ts";
+import * as pds$buffer_inline_varint from "../../../buffer_inline_varint.ts";
+import * as pds$pstring_varint from "../../../pstring_varint.ts";
 import type { Input, Output } from "../../../../pds.ts";
 
 export type Ty = {
@@ -13,19 +13,19 @@ export type Ty = {
 };
 
 export function serialize(_0: Ty, output: Output): void {
-	pds$buffer$inline_0.serialize(_0.token, output);
+	pds$buffer_inline_varint.serialize(_0.token, output);
 	pds$bool.serialize(_0.offerer, output);
-	pds$pstring_2.serialize(_0.error, output);
+	pds$pstring_varint.serialize(_0.error, output);
 }
 
 export function deserialize(input: Input): Ty {
-	const f_token = pds$buffer$inline_0.deserialize(input);
+	const f_token = pds$buffer_inline_varint.deserialize(input);
 	const f_offerer = pds$bool.deserialize(input);
-	const f_error = pds$pstring_2.deserialize(input);
+	const f_error = pds$pstring_varint.deserialize(input);
 	return { token: f_token, offerer: f_offerer, error: f_error };
 }
 
 export function size_of(_0: Ty): number {
-	return pds$buffer$inline_0.size_of(_0.token) + pds$bool.size_of(_0.offerer) +
-		pds$pstring_2.size_of(_0.error);
+	return pds$buffer_inline_varint.size_of(_0.token) +
+		pds$bool.size_of(_0.offerer) + pds$pstring_varint.size_of(_0.error);
 }

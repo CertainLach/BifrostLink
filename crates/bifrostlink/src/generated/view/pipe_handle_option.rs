@@ -28,6 +28,6 @@ pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
 	n
 }
 
-pub fn view<'i>(_0: &'i super::super::Option0) -> Ty<'i> {
+pub fn view<'i>(_0: &'i super::super::PipeHandleOption) -> Ty<'i> {
 	_0.as_ref().map(|v| super::pipe_handle::view(v))
 }

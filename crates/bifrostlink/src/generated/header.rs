@@ -4,15 +4,15 @@ use crate::pds::{Error, Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Header {
-	Request(super::Header0),
-	Response(super::Header1),
+	Request(super::HeaderRequest),
+	Response(super::HeaderResponse),
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 	super::u8::serialize(&virtual_tag(_0), output)?;
 	match _0 {
-		Ty::Request(__v) => super::header_0::serialize(__v, output),
-		Ty::Response(__v) => super::header_1::serialize(__v, output),
+		Ty::Request(__v) => super::header_request::serialize(__v, output),
+		Ty::Response(__v) => super::header_response::serialize(__v, output),
 	}
 }
 
@@ -21,10 +21,10 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	let __tagv = super::u8::deserialize(input)?;
 	let __tag = &__tagv;
 	if *__tag == 0_u8 {
-		return Ok(Ty::Request(super::header_0::deserialize(input)?));
+		return Ok(Ty::Request(super::header_request::deserialize(input)?));
 	}
 	if *__tag == 1_u8 {
-		return Ok(Ty::Response(super::header_1::deserialize(input)?));
+		return Ok(Ty::Response(super::header_response::deserialize(input)?));
 	}
 	Err(Error::InvalidValue)
 }
@@ -32,8 +32,8 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 pub fn size_of(_0: &Ty) -> usize {
 	super::u8::size_of(&virtual_tag(_0))
 		+ match _0 {
-			Ty::Request(__v) => super::header_0::size_of(__v),
-			Ty::Response(__v) => super::header_1::size_of(__v),
+			Ty::Request(__v) => super::header_request::size_of(__v),
+			Ty::Response(__v) => super::header_response::size_of(__v),
 		}
 }
 

@@ -2,7 +2,7 @@
 // deno-fmt-ignore-file
 // deno-lint-ignore-file
 import * as pds$bool from "./bool.ts";
-import * as pds$pstring_2 from "./pstring_2.ts";
+import * as pds$pstring_varint from "./pstring_varint.ts";
 import type { Input, Output } from "../pds.ts";
 
 export type Ty = string | null;
@@ -10,18 +10,20 @@ export type Ty = string | null;
 export function serialize(_0: Ty, output: Output): void {
 	pds$bool.serialize(_0 !== null, output);
 	if (_0 !== null) {
-		pds$pstring_2.serialize(_0, output);
+		pds$pstring_varint.serialize(_0, output);
 	}
 }
 
 export function deserialize(input: Input): Ty {
-	return pds$bool.deserialize(input) ? pds$pstring_2.deserialize(input) : null;
+	return pds$bool.deserialize(input)
+		? pds$pstring_varint.deserialize(input)
+		: null;
 }
 
 export function size_of(_0: Ty): number {
 	let n = pds$bool.size_of(_0 !== null);
 	if (_0 !== null) {
-		n += pds$pstring_2.size_of(_0);
+		n += pds$pstring_varint.size_of(_0);
 	}
 	return n;
 }

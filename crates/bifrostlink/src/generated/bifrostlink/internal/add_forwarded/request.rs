@@ -14,7 +14,7 @@ pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 	super::super::super::super::u16::serialize(&_0.index, output)?;
 	super::super::super::super::address::serialize(&_0.to, output)?;
 	super::super::super::super::varint::serialize(&_0.rtt, output)?;
-	super::super::super::super::array::inline_0::serialize(&_0.path, output)?;
+	super::super::super::super::address_array_inline_varint::serialize(&_0.path, output)?;
 	Ok(())
 }
 
@@ -23,7 +23,7 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	let f_index = super::super::super::super::u16::deserialize(input)?;
 	let f_to = super::super::super::super::address::deserialize(input)?;
 	let f_rtt = super::super::super::super::varint::deserialize(input)?;
-	let f_path = super::super::super::super::array::inline_0::deserialize(input)?;
+	let f_path = super::super::super::super::address_array_inline_varint::deserialize(input)?;
 	Ok(Ty {
 		index: f_index,
 		to: f_to,
@@ -36,7 +36,7 @@ pub fn size_of(_0: &Ty) -> usize {
 	super::super::super::super::u16::size_of(&_0.index)
 		+ super::super::super::super::address::size_of(&_0.to)
 		+ super::super::super::super::varint::size_of(&_0.rtt)
-		+ super::super::super::super::array::inline_0::size_of(&_0.path)
+		+ super::super::super::super::address_array_inline_varint::size_of(&_0.path)
 }
 
 pub type Ty = Request;
