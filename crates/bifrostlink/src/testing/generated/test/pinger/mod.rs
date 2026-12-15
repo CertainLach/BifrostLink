@@ -6,6 +6,8 @@ pub mod seen;
 pub const SERVICE_NAME: &str = "test::Pinger";
 pub const SERVICE_ID: u32 = 0xfd22dc48;
 
+pub type Error = super::Error;
+
 pub mod method {
 	pub const PING: u64 = 1;
 	pub const SEEN: u64 = 2;
@@ -17,7 +19,7 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 		from: C::Address,
 		value: super::super::Varint,
 	) -> impl ::core::future::Future<
-		Output = ::core::result::Result<self::ping::Response, C::Error>,
+		Output = ::core::result::Result<self::ping::Response, self::ping::Error>,
 	> + Send;
 	fn seen(
 		&self,
@@ -43,7 +45,7 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 						let self::ping::Request {
 							value: __0,
 						} = __call.decode(self::ping::request::deserialize)?;
-						let __response = __this.ping(__from, __0).await?;
+						let __response = __this.ping(__from, __0).await.map_err(self::ping::Error::__into_wire)?;
 						__call.encode(|__output| {
 							self::ping::response::serialize(&__response, __output)
 						})
@@ -97,10 +99,16 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		Self { remote }
 	}
 
+	pub fn with_stream_window(self, window: u32) -> Self {
+		Self {
+			remote: self.remote.with_stream_window(window),
+		}
+	}
+
 	pub async fn ping(
 		&self,
 		value: super::super::Varint,
-	) -> ::core::result::Result<self::ping::Response, C::Error> {
+	) -> ::core::result::Result<self::ping::Response, self::ping::Error> {
 		let __request = self::ping::Request { value };
 		self.remote
 			.__request(
@@ -108,11 +116,15 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				method::PING,
 				|__output| self::ping::request::serialize(&__request, __output),
 				|__input| self::ping::response::deserialize(__input),
+				self::ping::Error::__from_thrown,
 			)
 			.await
 	}
 
-	pub fn seen(&self, value: super::super::Varint) -> ::core::result::Result<(), C::Error> {
+	pub fn seen(
+		&self,
+		value: super::super::Varint,
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::seen::Request { value };
 		self.remote
 			.__notify(SERVICE_ID, method::SEEN, |__output| {

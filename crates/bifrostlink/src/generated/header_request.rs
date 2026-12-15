@@ -9,6 +9,7 @@ pub struct HeaderRequest {
 	pub service: super::U32,
 	pub method: super::Varint,
 	pub rid: Option<super::Varint>,
+	pub stream_credits: Option<super::Varint>,
 	pub body: super::RestBuffer,
 }
 
@@ -18,17 +19,19 @@ pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 	super::u32::serialize(&_0.service, output)?;
 	super::varint::serialize(&_0.method, output)?;
 	super::varint_option::serialize(&_0.rid, output)?;
+	super::varint_option::serialize(&_0.stream_credits, output)?;
 	super::rest_buffer::serialize(&_0.body, output)?;
 	Ok(())
 }
 
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
-	input.expect(6)?;
+	input.expect(7)?;
 	let f_sender = super::address_index::deserialize(input)?;
 	let f_receiver = super::address_index::deserialize(input)?;
 	let f_service = super::u32::deserialize(input)?;
 	let f_method = super::varint::deserialize(input)?;
 	let f_rid = super::varint_option::deserialize(input)?;
+	let f_stream_credits = super::varint_option::deserialize(input)?;
 	let f_body = super::rest_buffer::deserialize(input)?;
 	Ok(Ty {
 		sender: f_sender,
@@ -36,6 +39,7 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 		service: f_service,
 		method: f_method,
 		rid: f_rid,
+		stream_credits: f_stream_credits,
 		body: f_body,
 	})
 }
@@ -46,6 +50,7 @@ pub fn size_of(_0: &Ty) -> usize {
 		+ super::u32::size_of(&_0.service)
 		+ super::varint::size_of(&_0.method)
 		+ super::varint_option::size_of(&_0.rid)
+		+ super::varint_option::size_of(&_0.stream_credits)
 		+ super::rest_buffer::size_of(&_0.body)
 }
 

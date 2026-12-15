@@ -3,3 +3,4 @@
 // deno-lint-ignore-file
 export * as Request from "./Request.ts";
 export * as Response from "./Response.ts";
+export { type Error, ERROR_DECODERS, ERROR_ENCODERS, isError } from "../service.ts";

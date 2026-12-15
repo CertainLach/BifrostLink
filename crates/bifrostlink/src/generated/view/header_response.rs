@@ -7,16 +7,14 @@ pub struct HeaderResponse<'i> {
 	pub rid: super::super::Varint,
 	pub from: super::AddressIndex<'i>,
 	pub to: super::AddressIndex<'i>,
-	pub error: super::PstringVarintOption<'i>,
-	pub body: super::RestBuffer<'i>,
+	pub status: super::ResponseStatus<'i>,
 }
 
 pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 	super::super::varint::serialize(&_0.rid, output)?;
 	super::address_index::serialize(&_0.from, output)?;
 	super::address_index::serialize(&_0.to, output)?;
-	super::pstring_varint_option::serialize(&_0.error, output)?;
-	super::rest_buffer::serialize(&_0.body, output)?;
+	super::response_status::serialize(&_0.status, output)?;
 	Ok(())
 }
 
@@ -25,14 +23,12 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 	let f_rid = super::super::varint::deserialize(input)?;
 	let f_from = super::address_index::deserialize(input)?;
 	let f_to = super::address_index::deserialize(input)?;
-	let f_error = super::pstring_varint_option::deserialize(input)?;
-	let f_body = super::rest_buffer::deserialize(input)?;
+	let f_status = super::response_status::deserialize(input)?;
 	Ok(Ty {
 		rid: f_rid,
 		from: f_from,
 		to: f_to,
-		error: f_error,
-		body: f_body,
+		status: f_status,
 	})
 }
 
@@ -40,8 +36,7 @@ pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
 	super::super::varint::size_of(&_0.rid)
 		+ super::address_index::size_of(&_0.from)
 		+ super::address_index::size_of(&_0.to)
-		+ super::pstring_varint_option::size_of(&_0.error)
-		+ super::rest_buffer::size_of(&_0.body)
+		+ super::response_status::size_of(&_0.status)
 }
 
 pub fn view<'i>(_0: &'i super::super::HeaderResponse) -> Ty<'i> {
@@ -49,8 +44,7 @@ pub fn view<'i>(_0: &'i super::super::HeaderResponse) -> Ty<'i> {
 		rid: ::core::clone::Clone::clone(&_0.rid),
 		from: super::address_index::view(&_0.from),
 		to: super::address_index::view(&_0.to),
-		error: super::pstring_varint_option::view(&_0.error),
-		body: super::rest_buffer::view(&_0.body),
+		status: super::response_status::view(&_0.status),
 	}
 }
 

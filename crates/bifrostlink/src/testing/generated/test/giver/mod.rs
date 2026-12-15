@@ -6,6 +6,8 @@ pub mod give_many;
 pub const SERVICE_NAME: &str = "test::Giver";
 pub const SERVICE_ID: u32 = 0xc5cb8c27;
 
+pub type Error = super::Error;
+
 pub mod method {
 	pub const GIVE: u64 = 1;
 	pub const GIVE_MANY: u64 = 2;
@@ -95,10 +97,16 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		Self { remote }
 	}
 
+	pub fn with_stream_window(self, window: u32) -> Self {
+		Self {
+			remote: self.remote.with_stream_window(window),
+		}
+	}
+
 	pub fn give(
 		&self,
 		res: ::bifrostlink::Resource<super::super::Varint>,
-	) -> ::core::result::Result<(), C::Error> {
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::give::Request { res };
 		self.remote
 			.__notify(SERVICE_ID, method::GIVE, |__output| {
@@ -109,7 +117,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 	pub fn give_many(
 		&self,
 		res: Vec<::bifrostlink::Resource<super::super::Varint>>,
-	) -> ::core::result::Result<(), C::Error> {
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::give_many::Request { res };
 		self.remote
 			.__notify(SERVICE_ID, method::GIVE_MANY, |__output| {

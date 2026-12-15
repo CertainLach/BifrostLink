@@ -15,5 +15,6 @@ export * as pipe_offer from "./pipe_offer/mod.ts";
 export * as pipe_release from "./pipe_release/mod.ts";
 export * as remove_forwarded from "./remove_forwarded/mod.ts";
 export * as resource_dropped from "./resource_dropped/mod.ts";
+export * as stream_credit from "./stream_credit/mod.ts";
 export * as update_forwarded from "./update_forwarded/mod.ts";
 export * from "./service.ts";

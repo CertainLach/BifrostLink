@@ -2,3 +2,4 @@
 // deno-fmt-ignore-file
 // deno-lint-ignore-file
 export * as Internal from "./Internal/mod.ts";
+export * from "./error.ts";

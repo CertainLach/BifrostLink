@@ -9,6 +9,7 @@ pub struct HeaderRequest<'i> {
 	pub service: super::super::U32,
 	pub method: super::super::Varint,
 	pub rid: super::super::VarintOption,
+	pub stream_credits: super::super::VarintOption,
 	pub body: super::RestBuffer<'i>,
 }
 
@@ -18,17 +19,19 @@ pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 	super::super::u32::serialize(&_0.service, output)?;
 	super::super::varint::serialize(&_0.method, output)?;
 	super::super::varint_option::serialize(&_0.rid, output)?;
+	super::super::varint_option::serialize(&_0.stream_credits, output)?;
 	super::rest_buffer::serialize(&_0.body, output)?;
 	Ok(())
 }
 
 pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
-	input.expect(6)?;
+	input.expect(7)?;
 	let f_sender = super::address_index::deserialize(input)?;
 	let f_receiver = super::address_index::deserialize(input)?;
 	let f_service = super::super::u32::deserialize(input)?;
 	let f_method = super::super::varint::deserialize(input)?;
 	let f_rid = super::super::varint_option::deserialize(input)?;
+	let f_stream_credits = super::super::varint_option::deserialize(input)?;
 	let f_body = super::rest_buffer::deserialize(input)?;
 	Ok(Ty {
 		sender: f_sender,
@@ -36,6 +39,7 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 		service: f_service,
 		method: f_method,
 		rid: f_rid,
+		stream_credits: f_stream_credits,
 		body: f_body,
 	})
 }
@@ -46,6 +50,7 @@ pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
 		+ super::super::u32::size_of(&_0.service)
 		+ super::super::varint::size_of(&_0.method)
 		+ super::super::varint_option::size_of(&_0.rid)
+		+ super::super::varint_option::size_of(&_0.stream_credits)
 		+ super::rest_buffer::size_of(&_0.body)
 }
 
@@ -56,6 +61,7 @@ pub fn view<'i>(_0: &'i super::super::HeaderRequest) -> Ty<'i> {
 		service: ::core::clone::Clone::clone(&_0.service),
 		method: ::core::clone::Clone::clone(&_0.method),
 		rid: ::core::clone::Clone::clone(&_0.rid),
+		stream_credits: ::core::clone::Clone::clone(&_0.stream_credits),
 		body: super::rest_buffer::view(&_0.body),
 	}
 }

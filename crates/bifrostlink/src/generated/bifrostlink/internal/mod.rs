@@ -14,10 +14,13 @@ pub mod pipe_offer;
 pub mod pipe_release;
 pub mod remove_forwarded;
 pub mod resource_dropped;
+pub mod stream_credit;
 pub mod update_forwarded;
 
 pub const SERVICE_NAME: &str = "bifrostlink::Internal";
 pub const SERVICE_ID: u32 = 0x6c878553;
+
+pub type Error = super::Error;
 
 pub mod method {
 	pub const ADD_FORWARDED: u64 = 0;
@@ -35,6 +38,7 @@ pub mod method {
 	pub const PIPE_OFFER: u64 = 12;
 	pub const PIPE_LEAVE: u64 = 13;
 	pub const PIPE_RELEASE: u64 = 14;
+	pub const STREAM_CREDIT: u64 = 15;
 }
 
 pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
@@ -58,7 +62,7 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 		from: C::Address,
 		index: super::super::U16,
 	) -> impl ::core::future::Future<
-		Output = ::core::result::Result<self::remove_forwarded::Response, C::Error>,
+		Output = ::core::result::Result<self::remove_forwarded::Response, self::remove_forwarded::Error>,
 	> + Send;
 	fn cancel_request(
 		&self,
@@ -133,6 +137,12 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 		from: C::Address,
 		id: super::super::Varint,
 	) -> impl ::core::future::Future<Output = ()> + Send;
+	fn stream_credit(
+		&self,
+		from: C::Address,
+		rid: super::super::Varint,
+		credits: super::super::Varint,
+	) -> impl ::core::future::Future<Output = ()> + Send;
 
 	fn register_endpoints(self, rpc: &::bifrostlink::Rpc<C>)
 	where
@@ -197,7 +207,7 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 						let self::remove_forwarded::Request {
 							index: __0,
 						} = __call.decode(self::remove_forwarded::request::deserialize)?;
-						let __response = __this.remove_forwarded(__from, __0).await?;
+						let __response = __this.remove_forwarded(__from, __0).await.map_err(self::remove_forwarded::Error::__into_wire)?;
 						__call.encode(|__output| {
 							self::remove_forwarded::response::serialize(&__response, __output)
 						})
@@ -458,6 +468,27 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 				},
 			);
 		}
+		{
+			let __this = __this.clone();
+			rpc.__register_notification(
+				SERVICE_ID,
+				method::STREAM_CREDIT,
+				false,
+				move |__from: C::Address, __call: ::bifrostlink::__private::Call<C>| {
+					let __this = __this.clone();
+					async move {
+						let ::core::result::Result::Ok(self::stream_credit::Request {
+							rid: __0,
+							credits: __1,
+						}) = __call.decode(self::stream_credit::request::deserialize)
+						else {
+							return;
+						};
+						__this.stream_credit(__from, __0, __1).await
+					}
+				},
+			);
+		}
 	}
 }
 
@@ -484,13 +515,19 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		Self { remote }
 	}
 
+	pub fn with_stream_window(self, window: u32) -> Self {
+		Self {
+			remote: self.remote.with_stream_window(window),
+		}
+	}
+
 	pub fn add_forwarded(
 		&self,
 		index: super::super::U16,
 		to: super::super::Address,
 		rtt: super::super::Varint,
 		path: Vec<super::super::Address>,
-	) -> ::core::result::Result<(), C::Error> {
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::add_forwarded::Request {
 			index,
 			to,
@@ -508,7 +545,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		index: super::super::U16,
 		rtt: super::super::Varint,
 		path: Vec<super::super::Address>,
-	) -> ::core::result::Result<(), C::Error> {
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::update_forwarded::Request { index, rtt, path };
 		self.remote
 			.__notify(SERVICE_ID, method::UPDATE_FORWARDED, |__output| {
@@ -519,7 +556,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 	pub async fn remove_forwarded(
 		&self,
 		index: super::super::U16,
-	) -> ::core::result::Result<self::remove_forwarded::Response, C::Error> {
+	) -> ::core::result::Result<self::remove_forwarded::Response, self::remove_forwarded::Error> {
 		let __request = self::remove_forwarded::Request { index };
 		self.remote
 			.__request(
@@ -527,6 +564,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				method::REMOVE_FORWARDED,
 				|__output| self::remove_forwarded::request::serialize(&__request, __output),
 				|__input| self::remove_forwarded::response::deserialize(__input),
+				self::remove_forwarded::Error::__from_thrown,
 			)
 			.await
 	}
@@ -534,7 +572,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 	pub fn cancel_request(
 		&self,
 		rid: super::super::Varint,
-	) -> ::core::result::Result<(), C::Error> {
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::cancel_request::Request { rid };
 		self.remote
 			.__notify(SERVICE_ID, method::CANCEL_REQUEST, |__output| {
@@ -545,7 +583,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 	pub fn resource_dropped(
 		&self,
 		id: super::super::Varint,
-	) -> ::core::result::Result<(), C::Error> {
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::resource_dropped::Request { id };
 		self.remote
 			.__notify(SERVICE_ID, method::RESOURCE_DROPPED, |__output| {
@@ -557,7 +595,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		&self,
 		id: super::super::Varint,
 		provider: String,
-	) -> ::core::result::Result<(), C::Error> {
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::pipe_connected::Request { id, provider };
 		self.remote
 			.__notify(SERVICE_ID, method::PIPE_CONNECTED, |__output| {
@@ -569,7 +607,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		&self,
 		id: super::super::Varint,
 		error: String,
-	) -> ::core::result::Result<(), C::Error> {
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::pipe_failed::Request { id, error };
 		self.remote
 			.__notify(SERVICE_ID, method::PIPE_FAILED, |__output| {
@@ -582,7 +620,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		id: super::super::Varint,
 		from_offerer: super::super::Bool,
 		frame: super::super::PipeFrame,
-	) -> ::core::result::Result<(), C::Error> {
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::pipe_frame::Request {
 			id,
 			from_offerer,
@@ -598,7 +636,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		&self,
 		channel: super::super::Varint,
 		payload: super::super::RestBuffer,
-	) -> ::core::result::Result<(), C::Error> {
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::datagram::Request { channel, payload };
 		self.remote
 			.__notify(SERVICE_ID, method::DATAGRAM, |__output| {
@@ -610,7 +648,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		&self,
 		token: Vec<u8>,
 		offerer: super::super::Bool,
-	) -> ::core::result::Result<(), C::Error> {
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::pipe_join::Request { token, offerer };
 		self.remote
 			.__notify(SERVICE_ID, method::PIPE_JOIN, |__output| {
@@ -624,7 +662,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		offerer: super::super::Bool,
 		peer: super::super::Address,
 		handle: Option<super::super::PipeHandle>,
-	) -> ::core::result::Result<(), C::Error> {
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::pipe_joined::Request {
 			token,
 			offerer,
@@ -642,7 +680,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		token: Vec<u8>,
 		offerer: super::super::Bool,
 		error: String,
-	) -> ::core::result::Result<(), C::Error> {
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::pipe_join_failed::Request {
 			token,
 			offerer,
@@ -658,7 +696,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		&self,
 		token: Vec<u8>,
 		handle: super::super::PipeHandle,
-	) -> ::core::result::Result<(), C::Error> {
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::pipe_offer::Request { token, handle };
 		self.remote
 			.__notify(SERVICE_ID, method::PIPE_OFFER, |__output| {
@@ -670,7 +708,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		&self,
 		token: Vec<u8>,
 		offerer: super::super::Bool,
-	) -> ::core::result::Result<(), C::Error> {
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::pipe_leave::Request { token, offerer };
 		self.remote
 			.__notify(SERVICE_ID, method::PIPE_LEAVE, |__output| {
@@ -678,11 +716,26 @@ impl<C: ::bifrostlink::Config> Client<C> {
 			})
 	}
 
-	pub fn pipe_release(&self, id: super::super::Varint) -> ::core::result::Result<(), C::Error> {
+	pub fn pipe_release(
+		&self,
+		id: super::super::Varint,
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::pipe_release::Request { id };
 		self.remote
 			.__notify(SERVICE_ID, method::PIPE_RELEASE, |__output| {
 				self::pipe_release::request::serialize(&__request, __output)
+			})
+	}
+
+	pub fn stream_credit(
+		&self,
+		rid: super::super::Varint,
+		credits: super::super::Varint,
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
+		let __request = self::stream_credit::Request { rid, credits };
+		self.remote
+			.__notify(SERVICE_ID, method::STREAM_CREDIT, |__output| {
+				self::stream_credit::request::serialize(&__request, __output)
 			})
 	}
 }

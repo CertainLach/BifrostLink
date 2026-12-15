@@ -7,16 +7,14 @@ pub struct HeaderResponse {
 	pub rid: super::Varint,
 	pub from: super::AddressIndex,
 	pub to: super::AddressIndex,
-	pub error: Option<String>,
-	pub body: super::RestBuffer,
+	pub status: super::ResponseStatus,
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 	super::varint::serialize(&_0.rid, output)?;
 	super::address_index::serialize(&_0.from, output)?;
 	super::address_index::serialize(&_0.to, output)?;
-	super::pstring_varint_option::serialize(&_0.error, output)?;
-	super::rest_buffer::serialize(&_0.body, output)?;
+	super::response_status::serialize(&_0.status, output)?;
 	Ok(())
 }
 
@@ -25,14 +23,12 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	let f_rid = super::varint::deserialize(input)?;
 	let f_from = super::address_index::deserialize(input)?;
 	let f_to = super::address_index::deserialize(input)?;
-	let f_error = super::pstring_varint_option::deserialize(input)?;
-	let f_body = super::rest_buffer::deserialize(input)?;
+	let f_status = super::response_status::deserialize(input)?;
 	Ok(Ty {
 		rid: f_rid,
 		from: f_from,
 		to: f_to,
-		error: f_error,
-		body: f_body,
+		status: f_status,
 	})
 }
 
@@ -40,8 +36,7 @@ pub fn size_of(_0: &Ty) -> usize {
 	super::varint::size_of(&_0.rid)
 		+ super::address_index::size_of(&_0.from)
 		+ super::address_index::size_of(&_0.to)
-		+ super::pstring_varint_option::size_of(&_0.error)
-		+ super::rest_buffer::size_of(&_0.body)
+		+ super::response_status::size_of(&_0.status)
 }
 
 pub type Ty = HeaderResponse;

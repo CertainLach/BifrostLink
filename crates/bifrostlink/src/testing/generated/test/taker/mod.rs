@@ -6,6 +6,8 @@ pub mod take;
 pub const SERVICE_NAME: &str = "test::Taker";
 pub const SERVICE_ID: u32 = 0x5de3f5ff;
 
+pub type Error = super::Error;
+
 pub mod method {
 	pub const TAKE: u64 = 1;
 	pub const ASK: u64 = 2;
@@ -17,13 +19,13 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 		from: C::Address,
 		res: ::bifrostlink::Resource<super::super::Varint>,
 	) -> impl ::core::future::Future<
-		Output = ::core::result::Result<self::take::Response, C::Error>,
+		Output = ::core::result::Result<self::take::Response, self::take::Error>,
 	> + Send;
 	fn ask(
 		&self,
 		from: C::Address,
 	) -> impl ::core::future::Future<
-		Output = ::core::result::Result<self::ask::Response, C::Error>,
+		Output = ::core::result::Result<self::ask::Response, self::ask::Error>,
 	> + Send;
 
 	fn register_endpoints(self, rpc: &::bifrostlink::Rpc<C>)
@@ -44,7 +46,7 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 						let self::take::Request {
 							res: __0,
 						} = __call.decode(self::take::request::deserialize)?;
-						let __response = __this.take(__from, __0).await?;
+						let __response = __this.take(__from, __0).await.map_err(self::take::Error::__into_wire)?;
 						__call.encode(|__output| {
 							self::take::response::serialize(&__response, __output)
 						})
@@ -62,7 +64,7 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 					let __this = __this.clone();
 					async move {
 						let self::ask::Request {} = __call.decode(self::ask::request::deserialize)?;
-						let __response = __this.ask(__from).await?;
+						let __response = __this.ask(__from).await.map_err(self::ask::Error::__into_wire)?;
 						__call.encode(|__output| {
 							self::ask::response::serialize(&__response, __output)
 						})
@@ -96,10 +98,16 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		Self { remote }
 	}
 
+	pub fn with_stream_window(self, window: u32) -> Self {
+		Self {
+			remote: self.remote.with_stream_window(window),
+		}
+	}
+
 	pub async fn take(
 		&self,
 		res: ::bifrostlink::Resource<super::super::Varint>,
-	) -> ::core::result::Result<self::take::Response, C::Error> {
+	) -> ::core::result::Result<self::take::Response, self::take::Error> {
 		let __request = self::take::Request { res };
 		self.remote
 			.__request(
@@ -107,11 +115,12 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				method::TAKE,
 				|__output| self::take::request::serialize(&__request, __output),
 				|__input| self::take::response::deserialize(__input),
+				self::take::Error::__from_thrown,
 			)
 			.await
 	}
 
-	pub async fn ask(&self) -> ::core::result::Result<self::ask::Response, C::Error> {
+	pub async fn ask(&self) -> ::core::result::Result<self::ask::Response, self::ask::Error> {
 		let __request = self::ask::Request {};
 		self.remote
 			.__request(
@@ -119,6 +128,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				method::ASK,
 				|__output| self::ask::request::serialize(&__request, __output),
 				|__input| self::ask::response::deserialize(__input),
+				self::ask::Error::__from_thrown,
 			)
 			.await
 	}

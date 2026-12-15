@@ -11,6 +11,110 @@ pub mod spawn;
 pub const SERVICE_NAME: &str = "test::Piper";
 pub const SERVICE_ID: u32 = 0x6b7e0851;
 
+#[derive(Debug)]
+pub enum Error {
+	Denied(super::Denied),
+	IoFailed(super::IoFailed),
+	Rpc(::bifrostlink::RpcError),
+}
+
+impl ::core::fmt::Display for Error {
+	fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+		match self {
+			Self::Denied(__e) => ::core::fmt::Display::fmt(__e, f),
+			Self::IoFailed(__e) => ::core::fmt::Display::fmt(__e, f),
+			Self::Rpc(__e) => ::core::fmt::Display::fmt(__e, f),
+		}
+	}
+}
+
+impl ::core::error::Error for Error {
+	fn source(&self) -> ::core::option::Option<&(dyn ::core::error::Error + 'static)> {
+		match self {
+			Self::Denied(__e) => ::core::error::Error::source(__e),
+			Self::IoFailed(__e) => ::core::error::Error::source(__e),
+			Self::Rpc(__e) => ::core::error::Error::source(__e),
+		}
+	}
+}
+
+impl ::core::convert::From<super::Denied> for Error {
+	fn from(__e: super::Denied) -> Self {
+		Self::Denied(__e)
+	}
+}
+
+impl ::core::convert::From<super::IoFailed> for Error {
+	fn from(__e: super::IoFailed) -> Self {
+		Self::IoFailed(__e)
+	}
+}
+
+impl ::core::convert::From<::bifrostlink::RpcError> for Error {
+	fn from(__e: ::bifrostlink::RpcError) -> Self {
+		Self::Rpc(__e)
+	}
+}
+
+impl ::core::convert::From<super::Error> for Error {
+	fn from(__e: super::Error) -> Self {
+		match __e {
+			super::Error::Denied(__e) => Self::Denied(__e),
+			super::Error::Rpc(__e) => Self::Rpc(__e),
+		}
+	}
+}
+
+impl Error {
+	#[doc(hidden)]
+	pub fn __into_wire(self) -> ::bifrostlink::__private::HandlerError {
+		match self {
+			Self::Denied(__e) => ::bifrostlink::__private::HandlerError::thrown(
+				super::Denied::ERROR_ID,
+				super::Denied::ERROR_NAME,
+				&__e,
+				|__v, __output| super::denied::serialize(__v, __output),
+			),
+			Self::IoFailed(__e) => ::bifrostlink::__private::HandlerError::thrown(
+				super::IoFailed::ERROR_ID,
+				super::IoFailed::ERROR_NAME,
+				&__e,
+				|__v, __output| super::io_failed::serialize(__v, __output),
+			),
+			Self::Rpc(__e) => ::bifrostlink::__private::HandlerError::Rpc(__e),
+		}
+	}
+
+	#[doc(hidden)]
+	pub fn __from_thrown(
+		id: u32,
+		name: ::std::string::String,
+		message: ::std::string::String,
+		body: ::bifrostlink::__private::Bytes,
+	) -> Self {
+		match id {
+			super::Denied::ERROR_ID => match ::bifrostlink::__private::decode_error(body.as_ref(), |__input| super::denied::deserialize(__input)) {
+				::core::result::Result::Ok(__e) => Self::Denied(__e),
+				::core::result::Result::Err(()) => {
+					Self::Rpc(::bifrostlink::RpcError::MalformedError { id, name, message })
+				}
+			},
+			super::IoFailed::ERROR_ID => match ::bifrostlink::__private::decode_error(body.as_ref(), |__input| super::io_failed::deserialize(__input)) {
+				::core::result::Result::Ok(__e) => Self::IoFailed(__e),
+				::core::result::Result::Err(()) => {
+					Self::Rpc(::bifrostlink::RpcError::MalformedError { id, name, message })
+				}
+			},
+			_ => Self::Rpc(::bifrostlink::RpcError::UnknownError {
+				id,
+				name,
+				message,
+				body,
+			}),
+		}
+	}
+}
+
 pub mod method {
 	pub const ECHO: u64 = 1;
 	pub const IGNORE: u64 = 2;
@@ -27,41 +131,41 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 		from: C::Address,
 		io: ::bifrostlink::Pipe,
 	) -> impl ::core::future::Future<
-		Output = ::core::result::Result<self::echo::Response, C::Error>,
+		Output = ::core::result::Result<self::echo::Response, self::echo::Error>,
 	> + Send;
 	fn ignore(
 		&self,
 		from: C::Address,
 		io: ::bifrostlink::Pipe,
 	) -> impl ::core::future::Future<
-		Output = ::core::result::Result<self::ignore::Response, C::Error>,
+		Output = ::core::result::Result<self::ignore::Response, self::ignore::Error>,
 	> + Send;
 	fn hold(
 		&self,
 		from: C::Address,
 		io: ::bifrostlink::Pipe,
 	) -> impl ::core::future::Future<
-		Output = ::core::result::Result<self::hold::Response, C::Error>,
+		Output = ::core::result::Result<self::hold::Response, self::hold::Error>,
 	> + Send;
 	fn spawn(
 		&self,
 		from: C::Address,
 		stdin: super::Stdio,
 	) -> impl ::core::future::Future<
-		Output = ::core::result::Result<self::spawn::Response, C::Error>,
+		Output = ::core::result::Result<self::spawn::Response, self::spawn::Error>,
 	> + Send;
 	fn offer(
 		&self,
 		from: C::Address,
 	) -> impl ::core::future::Future<
-		Output = ::core::result::Result<self::offer::Response, C::Error>,
+		Output = ::core::result::Result<self::offer::Response, self::offer::Error>,
 	> + Send;
 	fn drain(
 		&self,
 		from: C::Address,
 		io: ::bifrostlink::Pipe,
 	) -> impl ::core::future::Future<
-		Output = ::core::result::Result<self::drain::Response, C::Error>,
+		Output = ::core::result::Result<self::drain::Response, self::drain::Error>,
 	> + Send;
 	fn send(
 		&self,
@@ -69,7 +173,7 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 		io: ::bifrostlink::Pipe,
 		len: super::super::Varint,
 	) -> impl ::core::future::Future<
-		Output = ::core::result::Result<self::send::Response, C::Error>,
+		Output = ::core::result::Result<self::send::Response, self::send::Error>,
 	> + Send;
 
 	fn register_endpoints(self, rpc: &::bifrostlink::Rpc<C>)
@@ -90,7 +194,7 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 						let self::echo::Request {
 							io: __0,
 						} = __call.decode(self::echo::request::deserialize)?;
-						let __response = __this.echo(__from, __0).await?;
+						let __response = __this.echo(__from, __0).await.map_err(self::echo::Error::__into_wire)?;
 						__call.encode(|__output| {
 							self::echo::response::serialize(&__response, __output)
 						})
@@ -110,7 +214,7 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 						let self::ignore::Request {
 							io: __0,
 						} = __call.decode(self::ignore::request::deserialize)?;
-						let __response = __this.ignore(__from, __0).await?;
+						let __response = __this.ignore(__from, __0).await.map_err(self::ignore::Error::__into_wire)?;
 						__call.encode(|__output| {
 							self::ignore::response::serialize(&__response, __output)
 						})
@@ -130,7 +234,7 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 						let self::hold::Request {
 							io: __0,
 						} = __call.decode(self::hold::request::deserialize)?;
-						let __response = __this.hold(__from, __0).await?;
+						let __response = __this.hold(__from, __0).await.map_err(self::hold::Error::__into_wire)?;
 						__call.encode(|__output| {
 							self::hold::response::serialize(&__response, __output)
 						})
@@ -150,7 +254,7 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 						let self::spawn::Request {
 							stdin: __0,
 						} = __call.decode(self::spawn::request::deserialize)?;
-						let __response = __this.spawn(__from, __0).await?;
+						let __response = __this.spawn(__from, __0).await.map_err(self::spawn::Error::__into_wire)?;
 						__call.encode(|__output| {
 							self::spawn::response::serialize(&__response, __output)
 						})
@@ -168,7 +272,7 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 					let __this = __this.clone();
 					async move {
 						let self::offer::Request {} = __call.decode(self::offer::request::deserialize)?;
-						let __response = __this.offer(__from).await?;
+						let __response = __this.offer(__from).await.map_err(self::offer::Error::__into_wire)?;
 						__call.encode(|__output| {
 							self::offer::response::serialize(&__response, __output)
 						})
@@ -188,7 +292,7 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 						let self::drain::Request {
 							io: __0,
 						} = __call.decode(self::drain::request::deserialize)?;
-						let __response = __this.drain(__from, __0).await?;
+						let __response = __this.drain(__from, __0).await.map_err(self::drain::Error::__into_wire)?;
 						__call.encode(|__output| {
 							self::drain::response::serialize(&__response, __output)
 						})
@@ -209,7 +313,7 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 							io: __0,
 							len: __1,
 						} = __call.decode(self::send::request::deserialize)?;
-						let __response = __this.send(__from, __0, __1).await?;
+						let __response = __this.send(__from, __0, __1).await.map_err(self::send::Error::__into_wire)?;
 						__call.encode(|__output| {
 							self::send::response::serialize(&__response, __output)
 						})
@@ -243,10 +347,16 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		Self { remote }
 	}
 
+	pub fn with_stream_window(self, window: u32) -> Self {
+		Self {
+			remote: self.remote.with_stream_window(window),
+		}
+	}
+
 	pub async fn echo(
 		&self,
 		io: ::bifrostlink::Pipe,
-	) -> ::core::result::Result<self::echo::Response, C::Error> {
+	) -> ::core::result::Result<self::echo::Response, self::echo::Error> {
 		let __request = self::echo::Request { io };
 		self.remote
 			.__request(
@@ -254,6 +364,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				method::ECHO,
 				|__output| self::echo::request::serialize(&__request, __output),
 				|__input| self::echo::response::deserialize(__input),
+				self::echo::Error::__from_thrown,
 			)
 			.await
 	}
@@ -261,7 +372,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 	pub async fn ignore(
 		&self,
 		io: ::bifrostlink::Pipe,
-	) -> ::core::result::Result<self::ignore::Response, C::Error> {
+	) -> ::core::result::Result<self::ignore::Response, self::ignore::Error> {
 		let __request = self::ignore::Request { io };
 		self.remote
 			.__request(
@@ -269,6 +380,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				method::IGNORE,
 				|__output| self::ignore::request::serialize(&__request, __output),
 				|__input| self::ignore::response::deserialize(__input),
+				self::ignore::Error::__from_thrown,
 			)
 			.await
 	}
@@ -276,7 +388,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 	pub async fn hold(
 		&self,
 		io: ::bifrostlink::Pipe,
-	) -> ::core::result::Result<self::hold::Response, C::Error> {
+	) -> ::core::result::Result<self::hold::Response, self::hold::Error> {
 		let __request = self::hold::Request { io };
 		self.remote
 			.__request(
@@ -284,6 +396,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				method::HOLD,
 				|__output| self::hold::request::serialize(&__request, __output),
 				|__input| self::hold::response::deserialize(__input),
+				self::hold::Error::__from_thrown,
 			)
 			.await
 	}
@@ -291,7 +404,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 	pub async fn spawn(
 		&self,
 		stdin: super::Stdio,
-	) -> ::core::result::Result<self::spawn::Response, C::Error> {
+	) -> ::core::result::Result<self::spawn::Response, self::spawn::Error> {
 		let __request = self::spawn::Request { stdin };
 		self.remote
 			.__request(
@@ -299,11 +412,12 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				method::SPAWN,
 				|__output| self::spawn::request::serialize(&__request, __output),
 				|__input| self::spawn::response::deserialize(__input),
+				self::spawn::Error::__from_thrown,
 			)
 			.await
 	}
 
-	pub async fn offer(&self) -> ::core::result::Result<self::offer::Response, C::Error> {
+	pub async fn offer(&self) -> ::core::result::Result<self::offer::Response, self::offer::Error> {
 		let __request = self::offer::Request {};
 		self.remote
 			.__request(
@@ -311,6 +425,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				method::OFFER,
 				|__output| self::offer::request::serialize(&__request, __output),
 				|__input| self::offer::response::deserialize(__input),
+				self::offer::Error::__from_thrown,
 			)
 			.await
 	}
@@ -318,7 +433,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 	pub async fn drain(
 		&self,
 		io: ::bifrostlink::Pipe,
-	) -> ::core::result::Result<self::drain::Response, C::Error> {
+	) -> ::core::result::Result<self::drain::Response, self::drain::Error> {
 		let __request = self::drain::Request { io };
 		self.remote
 			.__request(
@@ -326,6 +441,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				method::DRAIN,
 				|__output| self::drain::request::serialize(&__request, __output),
 				|__input| self::drain::response::deserialize(__input),
+				self::drain::Error::__from_thrown,
 			)
 			.await
 	}
@@ -334,7 +450,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		&self,
 		io: ::bifrostlink::Pipe,
 		len: super::super::Varint,
-	) -> ::core::result::Result<self::send::Response, C::Error> {
+	) -> ::core::result::Result<self::send::Response, self::send::Error> {
 		let __request = self::send::Request { io, len };
 		self.remote
 			.__request(
@@ -342,6 +458,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 				method::SEND,
 				|__output| self::send::request::serialize(&__request, __output),
 				|__input| self::send::response::deserialize(__input),
+				self::send::Error::__from_thrown,
 			)
 			.await
 	}
