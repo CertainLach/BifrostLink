@@ -2,7 +2,9 @@
 #![cfg_attr(rustfmt, rustfmt::skip)]
 pub mod add_forwarded;
 pub mod cancel_request;
+pub mod cap_release;
 pub mod datagram;
+pub mod finish_promise;
 pub mod pipe_connected;
 pub mod pipe_failed;
 pub mod pipe_frame;
@@ -39,6 +41,8 @@ pub mod method {
 	pub const PIPE_LEAVE: u32 = 13;
 	pub const PIPE_RELEASE: u32 = 14;
 	pub const STREAM_CREDIT: u32 = 15;
+	pub const CAP_RELEASE: u32 = 16;
+	pub const FINISH_PROMISE: u32 = 17;
 }
 
 pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
@@ -142,6 +146,17 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 		from: C::Address,
 		rid: super::super::Varu64,
 		credits: super::super::Varu32,
+	) -> impl ::core::future::Future<Output = ()> + Send;
+	fn cap_release(
+		&self,
+		from: C::Address,
+		id: super::super::Varu32,
+		count: super::super::Varu32,
+	) -> impl ::core::future::Future<Output = ()> + Send;
+	fn finish_promise(
+		&self,
+		from: C::Address,
+		rid: super::super::Varu64,
 	) -> impl ::core::future::Future<Output = ()> + Send;
 
 	fn register_endpoints(self, rpc: &::bifrostlink::Rpc<C>)
@@ -489,6 +504,47 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 				},
 			);
 		}
+		{
+			let __this = __this.clone();
+			rpc.__register_notification(
+				SERVICE_ID,
+				method::CAP_RELEASE,
+				false,
+				move |__from: C::Address, __call: ::bifrostlink::__private::Call<C>| {
+					let __this = __this.clone();
+					async move {
+						let ::core::result::Result::Ok(self::cap_release::Request {
+							id: __0,
+							count: __1,
+						}) = __call.decode(self::cap_release::request::deserialize)
+						else {
+							return;
+						};
+						__this.cap_release(__from, __0, __1).await
+					}
+				},
+			);
+		}
+		{
+			let __this = __this.clone();
+			rpc.__register_notification(
+				SERVICE_ID,
+				method::FINISH_PROMISE,
+				false,
+				move |__from: C::Address, __call: ::bifrostlink::__private::Call<C>| {
+					let __this = __this.clone();
+					async move {
+						let ::core::result::Result::Ok(self::finish_promise::Request {
+							rid: __0,
+						}) = __call.decode(self::finish_promise::request::deserialize)
+						else {
+							return;
+						};
+						__this.finish_promise(__from, __0).await
+					}
+				},
+			);
+		}
 	}
 }
 
@@ -736,6 +792,29 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		self.remote
 			.__notify(SERVICE_ID, method::STREAM_CREDIT, |__output| {
 				self::stream_credit::request::serialize(&__request, __output)
+			})
+	}
+
+	pub fn cap_release(
+		&self,
+		id: super::super::Varu32,
+		count: super::super::Varu32,
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
+		let __request = self::cap_release::Request { id, count };
+		self.remote
+			.__notify(SERVICE_ID, method::CAP_RELEASE, |__output| {
+				self::cap_release::request::serialize(&__request, __output)
+			})
+	}
+
+	pub fn finish_promise(
+		&self,
+		rid: super::super::Varu64,
+	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
+		let __request = self::finish_promise::Request { rid };
+		self.remote
+			.__notify(SERVICE_ID, method::FINISH_PROMISE, |__output| {
+				self::finish_promise::request::serialize(&__request, __output)
 			})
 	}
 }

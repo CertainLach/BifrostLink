@@ -11,6 +11,8 @@ pub enum RpcFailure<'i> {
 	Internal(super::PstringVaru32<'i>),
 	NotStreaming,
 	Protocol(super::PstringVaru32<'i>),
+	UnknownCapability,
+	BrokenPromise(super::PstringVaru32<'i>),
 }
 
 pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
@@ -23,6 +25,8 @@ pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 		Ty::Internal(__v) => super::pstring_varu32::serialize(__v, output),
 		Ty::NotStreaming => Ok(()),
 		Ty::Protocol(__v) => super::pstring_varu32::serialize(__v, output),
+		Ty::UnknownCapability => Ok(()),
+		Ty::BrokenPromise(__v) => super::pstring_varu32::serialize(__v, output),
 	}
 }
 
@@ -51,6 +55,12 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 	if *__tag == 6_u8 {
 		return Ok(Ty::Protocol(super::pstring_varu32::deserialize(input)?));
 	}
+	if *__tag == 7_u8 {
+		return Ok(Ty::UnknownCapability);
+	}
+	if *__tag == 8_u8 {
+		return Ok(Ty::BrokenPromise(super::pstring_varu32::deserialize(input)?));
+	}
 	Err(Error::InvalidValue)
 }
 
@@ -64,6 +74,8 @@ pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
 			Ty::Internal(__v) => super::pstring_varu32::size_of(__v),
 			Ty::NotStreaming => 0,
 			Ty::Protocol(__v) => super::pstring_varu32::size_of(__v),
+			Ty::UnknownCapability => 0,
+			Ty::BrokenPromise(__v) => super::pstring_varu32::size_of(__v),
 		}
 }
 
@@ -76,6 +88,8 @@ pub fn name<'i>(_0: &Ty<'i>) -> &'static str {
 		Ty::Internal(_) => "internal",
 		Ty::NotStreaming => "not_streaming",
 		Ty::Protocol(_) => "protocol",
+		Ty::UnknownCapability => "unknown_capability",
+		Ty::BrokenPromise(_) => "broken_promise",
 	}
 }
 
@@ -88,6 +102,8 @@ pub fn virtual_tag<'i>(_0: &Ty<'i>) -> super::super::U8 {
 		Ty::Internal(_) => 4_u8,
 		Ty::NotStreaming => 5_u8,
 		Ty::Protocol(_) => 6_u8,
+		Ty::UnknownCapability => 7_u8,
+		Ty::BrokenPromise(_) => 8_u8,
 	}
 }
 
@@ -102,6 +118,10 @@ pub fn view<'i>(_0: &'i super::super::RpcFailure) -> Ty<'i> {
 		super::super::RpcFailure::Internal(__v) => Ty::Internal(super::pstring_varu32::view(__v)),
 		super::super::RpcFailure::NotStreaming => Ty::NotStreaming,
 		super::super::RpcFailure::Protocol(__v) => Ty::Protocol(super::pstring_varu32::view(__v)),
+		super::super::RpcFailure::UnknownCapability => Ty::UnknownCapability,
+		super::super::RpcFailure::BrokenPromise(__v) => {
+			Ty::BrokenPromise(super::pstring_varu32::view(__v))
+		}
 	}
 }
 

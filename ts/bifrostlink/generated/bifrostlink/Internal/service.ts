@@ -4,7 +4,9 @@
 import * as pds$protocol$error from "../error.ts";
 import * as pds$bifrostlink$Internal$add_forwarded$Request from "./add_forwarded/Request.ts";
 import * as pds$bifrostlink$Internal$cancel_request$Request from "./cancel_request/Request.ts";
+import * as pds$bifrostlink$Internal$cap_release$Request from "./cap_release/Request.ts";
 import * as pds$bifrostlink$Internal$datagram$Request from "./datagram/Request.ts";
+import * as pds$bifrostlink$Internal$finish_promise$Request from "./finish_promise/Request.ts";
 import * as pds$bifrostlink$Internal$pipe_connected$Request from "./pipe_connected/Request.ts";
 import * as pds$bifrostlink$Internal$pipe_failed$Request from "./pipe_failed/Request.ts";
 import * as pds$bifrostlink$Internal$pipe_frame$Request from "./pipe_frame/Request.ts";
@@ -46,6 +48,8 @@ export const method = {
 	pipe_leave: 13,
 	pipe_release: 14,
 	stream_credit: 15,
+	cap_release: 16,
+	finish_promise: 17,
 } as const;
 
 export interface Server<A> {
@@ -115,6 +119,14 @@ export interface Server<A> {
 	stream_credit(
 		from: A,
 		request: pds$bifrostlink$Internal$stream_credit$Request.Ty,
+	): Promise<void> | void;
+	cap_release(
+		from: A,
+		request: pds$bifrostlink$Internal$cap_release$Request.Ty,
+	): Promise<void> | void;
+	finish_promise(
+		from: A,
+		request: pds$bifrostlink$Internal$finish_promise$Request.Ty,
 	): Promise<void> | void;
 }
 
@@ -300,6 +312,28 @@ export function register_endpoints<A>(server: Server<A>, rpc: Rpc<A>): void {
 			await server.stream_credit(from, request);
 		},
 	);
+	rpc.registerNotification(
+		SERVICE_ID,
+		method.cap_release,
+		false,
+		async (from: A, call: Call<A>) => {
+			const request = call.decode(
+				pds$bifrostlink$Internal$cap_release$Request.deserialize,
+			);
+			await server.cap_release(from, request);
+		},
+	);
+	rpc.registerNotification(
+		SERVICE_ID,
+		method.finish_promise,
+		false,
+		async (from: A, call: Call<A>) => {
+			const request = call.decode(
+				pds$bifrostlink$Internal$finish_promise$Request.deserialize,
+			);
+			await server.finish_promise(from, request);
+		},
+	);
 }
 
 export class Client<A> {
@@ -472,6 +506,26 @@ export class Client<A> {
 			method.stream_credit,
 			(output) =>
 				pds$bifrostlink$Internal$stream_credit$Request.serialize(request, output),
+		);
+	}
+
+	cap_release(request: pds$bifrostlink$Internal$cap_release$Request.Ty): void {
+		this.remote.notify(
+			SERVICE_ID,
+			method.cap_release,
+			(output) =>
+				pds$bifrostlink$Internal$cap_release$Request.serialize(request, output),
+		);
+	}
+
+	finish_promise(
+		request: pds$bifrostlink$Internal$finish_promise$Request.Ty,
+	): void {
+		this.remote.notify(
+			SERVICE_ID,
+			method.finish_promise,
+			(output) =>
+				pds$bifrostlink$Internal$finish_promise$Request.serialize(request, output),
 		);
 	}
 }

@@ -11,6 +11,8 @@ pub enum RpcFailure {
 	Internal(String),
 	NotStreaming,
 	Protocol(String),
+	UnknownCapability,
+	BrokenPromise(String),
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
@@ -23,6 +25,8 @@ pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 		Ty::Internal(__v) => super::pstring_varu32::serialize(__v, output),
 		Ty::NotStreaming => Ok(()),
 		Ty::Protocol(__v) => super::pstring_varu32::serialize(__v, output),
+		Ty::UnknownCapability => Ok(()),
+		Ty::BrokenPromise(__v) => super::pstring_varu32::serialize(__v, output),
 	}
 }
 
@@ -51,6 +55,12 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	if *__tag == 6_u8 {
 		return Ok(Ty::Protocol(super::pstring_varu32::deserialize(input)?));
 	}
+	if *__tag == 7_u8 {
+		return Ok(Ty::UnknownCapability);
+	}
+	if *__tag == 8_u8 {
+		return Ok(Ty::BrokenPromise(super::pstring_varu32::deserialize(input)?));
+	}
 	Err(Error::InvalidValue)
 }
 
@@ -64,6 +74,8 @@ pub fn size_of(_0: &Ty) -> usize {
 			Ty::Internal(__v) => super::pstring_varu32::size_of(__v),
 			Ty::NotStreaming => 0,
 			Ty::Protocol(__v) => super::pstring_varu32::size_of(__v),
+			Ty::UnknownCapability => 0,
+			Ty::BrokenPromise(__v) => super::pstring_varu32::size_of(__v),
 		}
 }
 
@@ -76,6 +88,8 @@ pub fn name(_0: &Ty) -> &'static str {
 		Ty::Internal(_) => "internal",
 		Ty::NotStreaming => "not_streaming",
 		Ty::Protocol(_) => "protocol",
+		Ty::UnknownCapability => "unknown_capability",
+		Ty::BrokenPromise(_) => "broken_promise",
 	}
 }
 
@@ -88,6 +102,8 @@ pub fn virtual_tag(_0: &Ty) -> super::U8 {
 		Ty::Internal(_) => 4_u8,
 		Ty::NotStreaming => 5_u8,
 		Ty::Protocol(_) => 6_u8,
+		Ty::UnknownCapability => 7_u8,
+		Ty::BrokenPromise(_) => 8_u8,
 	}
 }
 

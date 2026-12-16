@@ -3,7 +3,9 @@
 // deno-lint-ignore-file
 export * as add_forwarded from "./add_forwarded/mod.ts";
 export * as cancel_request from "./cancel_request/mod.ts";
+export * as cap_release from "./cap_release/mod.ts";
 export * as datagram from "./datagram/mod.ts";
+export * as finish_promise from "./finish_promise/mod.ts";
 export * as pipe_connected from "./pipe_connected/mod.ts";
 export * as pipe_failed from "./pipe_failed/mod.ts";
 export * as pipe_frame from "./pipe_frame/mod.ts";

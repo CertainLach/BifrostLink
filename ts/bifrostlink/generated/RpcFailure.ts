@@ -12,7 +12,9 @@ export type Ty =
 	| { kind: "cancelled" }
 	| { kind: "internal"; value: string }
 	| { kind: "not_streaming" }
-	| { kind: "protocol"; value: string };
+	| { kind: "protocol"; value: string }
+	| { kind: "unknown_capability" }
+	| { kind: "broken_promise"; value: string };
 
 export function serialize(_0: Ty, output: Output): void {
 	pds$u8.serialize(virtual_tag(_0), output);
@@ -32,6 +34,11 @@ export function serialize(_0: Ty, output: Output): void {
 		case "not_streaming":
 			return;
 		case "protocol":
+			pds$pstring_varu32.serialize(_0.value, output);
+			return;
+		case "unknown_capability":
+			return;
+		case "broken_promise":
 			pds$pstring_varu32.serialize(_0.value, output);
 			return;
 	}
@@ -63,6 +70,15 @@ export function deserialize(input: Input): Ty {
 	if (__tag === 6) {
 		return { kind: "protocol", value: pds$pstring_varu32.deserialize(input) };
 	}
+	if (__tag === 7) {
+		return { kind: "unknown_capability" };
+	}
+	if (__tag === 8) {
+		return {
+			kind: "broken_promise",
+			value: pds$pstring_varu32.deserialize(input),
+		};
+	}
 	throw new PdsError("InvalidValue", "no union arm matches the tag");
 }
 
@@ -85,6 +101,11 @@ export function size_of(_0: Ty): number {
 		case "protocol":
 			return pds$u8.size_of(virtual_tag(_0)) +
 				pds$pstring_varu32.size_of(_0.value);
+		case "unknown_capability":
+			return pds$u8.size_of(virtual_tag(_0));
+		case "broken_promise":
+			return pds$u8.size_of(virtual_tag(_0)) +
+				pds$pstring_varu32.size_of(_0.value);
 	}
 }
 
@@ -104,5 +125,9 @@ export function virtual_tag(_0: Ty): pds$u8.Ty {
 			return 5;
 		case "protocol":
 			return 6;
+		case "unknown_capability":
+			return 7;
+		case "broken_promise":
+			return 8;
 	}
 }

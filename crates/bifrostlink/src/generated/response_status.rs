@@ -2,6 +2,10 @@
 #![cfg_attr(rustfmt, rustfmt::skip)]
 use crate::pds::{Error, Input, Output, Result};
 
+pub struct Args<'a> {
+	pub tag: &'a super::ResponseStatusKind,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum ResponseStatus {
 	Ok(super::RestBuffer),
@@ -14,7 +18,6 @@ pub enum ResponseStatus {
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
-	super::u8::serialize(&virtual_tag(_0), output)?;
 	match _0 {
 		Ty::Ok(__v) => super::rest_buffer::serialize(__v, output),
 		Ty::Thrown(__v) => super::thrown_error::serialize(__v, output),
@@ -26,45 +29,42 @@ pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 	}
 }
 
-pub fn deserialize(input: &mut Input) -> Result<Ty> {
-	input.expect(1)?;
-	let __tagv = super::u8::deserialize(input)?;
-	let __tag = &__tagv;
-	if *__tag == 0_u8 {
+pub fn deserialize(input: &mut Input, args: Args<'_>) -> Result<Ty> {
+	let __tag = args.tag;
+	if *__tag == super::ResponseStatusKind::Ok {
 		return Ok(Ty::Ok(super::rest_buffer::deserialize(input)?));
 	}
-	if *__tag == 1_u8 {
+	if *__tag == super::ResponseStatusKind::Thrown {
 		return Ok(Ty::Thrown(super::thrown_error::deserialize(input)?));
 	}
-	if *__tag == 2_u8 {
+	if *__tag == super::ResponseStatusKind::Failed {
 		return Ok(Ty::Failed(super::rpc_failure::deserialize(input)?));
 	}
-	if *__tag == 3_u8 {
+	if *__tag == super::ResponseStatusKind::Item {
 		return Ok(Ty::Item(super::rest_buffer::deserialize(input)?));
 	}
-	if *__tag == 4_u8 {
+	if *__tag == super::ResponseStatusKind::StreamEnd {
 		return Ok(Ty::StreamEnd);
 	}
-	if *__tag == 5_u8 {
+	if *__tag == super::ResponseStatusKind::StreamThrown {
 		return Ok(Ty::StreamThrown(super::thrown_error::deserialize(input)?));
 	}
-	if *__tag == 6_u8 {
+	if *__tag == super::ResponseStatusKind::StreamFailed {
 		return Ok(Ty::StreamFailed(super::rpc_failure::deserialize(input)?));
 	}
 	Err(Error::InvalidValue)
 }
 
 pub fn size_of(_0: &Ty) -> usize {
-	super::u8::size_of(&virtual_tag(_0))
-		+ match _0 {
-			Ty::Ok(__v) => super::rest_buffer::size_of(__v),
-			Ty::Thrown(__v) => super::thrown_error::size_of(__v),
-			Ty::Failed(__v) => super::rpc_failure::size_of(__v),
-			Ty::Item(__v) => super::rest_buffer::size_of(__v),
-			Ty::StreamEnd => 0,
-			Ty::StreamThrown(__v) => super::thrown_error::size_of(__v),
-			Ty::StreamFailed(__v) => super::rpc_failure::size_of(__v),
-		}
+	match _0 {
+		Ty::Ok(__v) => super::rest_buffer::size_of(__v),
+		Ty::Thrown(__v) => super::thrown_error::size_of(__v),
+		Ty::Failed(__v) => super::rpc_failure::size_of(__v),
+		Ty::Item(__v) => super::rest_buffer::size_of(__v),
+		Ty::StreamEnd => 0,
+		Ty::StreamThrown(__v) => super::thrown_error::size_of(__v),
+		Ty::StreamFailed(__v) => super::rpc_failure::size_of(__v),
+	}
 }
 
 pub fn name(_0: &Ty) -> &'static str {
@@ -79,15 +79,30 @@ pub fn name(_0: &Ty) -> &'static str {
 	}
 }
 
-pub fn virtual_tag(_0: &Ty) -> super::U8 {
+pub fn debug_assert_tag(_0: &Ty, __tag: &super::ResponseStatusKind) {
+	debug_assert!(
+		match _0 {
+			Ty::Ok(_) => *__tag == super::ResponseStatusKind::Ok,
+			Ty::Thrown(_) => *__tag == super::ResponseStatusKind::Thrown,
+			Ty::Failed(_) => *__tag == super::ResponseStatusKind::Failed,
+			Ty::Item(_) => *__tag == super::ResponseStatusKind::Item,
+			Ty::StreamEnd => *__tag == super::ResponseStatusKind::StreamEnd,
+			Ty::StreamThrown(_) => *__tag == super::ResponseStatusKind::StreamThrown,
+			Ty::StreamFailed(_) => *__tag == super::ResponseStatusKind::StreamFailed,
+		},
+		"union variant does not match its external tag",
+	);
+}
+
+pub fn virtual_tag(_0: &Ty) -> super::ResponseStatusKind {
 	match _0 {
-		Ty::Ok(_) => 0_u8,
-		Ty::Thrown(_) => 1_u8,
-		Ty::Failed(_) => 2_u8,
-		Ty::Item(_) => 3_u8,
-		Ty::StreamEnd => 4_u8,
-		Ty::StreamThrown(_) => 5_u8,
-		Ty::StreamFailed(_) => 6_u8,
+		Ty::Ok(_) => super::ResponseStatusKind::Ok,
+		Ty::Thrown(_) => super::ResponseStatusKind::Thrown,
+		Ty::Failed(_) => super::ResponseStatusKind::Failed,
+		Ty::Item(_) => super::ResponseStatusKind::Item,
+		Ty::StreamEnd => super::ResponseStatusKind::StreamEnd,
+		Ty::StreamThrown(_) => super::ResponseStatusKind::StreamThrown,
+		Ty::StreamFailed(_) => super::ResponseStatusKind::StreamFailed,
 	}
 }
 
