@@ -2,7 +2,7 @@
 // deno-fmt-ignore-file
 // deno-lint-ignore-file
 import * as pds$PipeHandle from "../../../PipeHandle.ts";
-import * as pds$buffer_inline_varint from "../../../buffer_inline_varint.ts";
+import * as pds$buffer_inline_varu32 from "../../../buffer_inline_varu32.ts";
 import type { Input, Output } from "../../../../pds.ts";
 
 export type Ty = {
@@ -11,17 +11,17 @@ export type Ty = {
 };
 
 export function serialize(_0: Ty, output: Output): void {
-	pds$buffer_inline_varint.serialize(_0.token, output);
+	pds$buffer_inline_varu32.serialize(_0.token, output);
 	pds$PipeHandle.serialize(_0.handle, output);
 }
 
 export function deserialize(input: Input): Ty {
-	const f_token = pds$buffer_inline_varint.deserialize(input);
+	const f_token = pds$buffer_inline_varu32.deserialize(input);
 	const f_handle = pds$PipeHandle.deserialize(input);
 	return { token: f_token, handle: f_handle };
 }
 
 export function size_of(_0: Ty): number {
-	return pds$buffer_inline_varint.size_of(_0.token) +
+	return pds$buffer_inline_varu32.size_of(_0.token) +
 		pds$PipeHandle.size_of(_0.handle);
 }

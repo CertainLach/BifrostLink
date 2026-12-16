@@ -30,22 +30,22 @@ export const ERROR_ENCODERS = pds$protocol$error.ERROR_ENCODERS;
 export const isError = pds$protocol$error.isError;
 
 export const method = {
-	add_forwarded: 0n,
-	update_forwarded: 1n,
-	remove_forwarded: 2n,
-	cancel_request: 3n,
-	resource_dropped: 4n,
-	pipe_connected: 5n,
-	pipe_failed: 6n,
-	pipe_frame: 7n,
-	datagram: 8n,
-	pipe_join: 9n,
-	pipe_joined: 10n,
-	pipe_join_failed: 11n,
-	pipe_offer: 12n,
-	pipe_leave: 13n,
-	pipe_release: 14n,
-	stream_credit: 15n,
+	add_forwarded: 0,
+	update_forwarded: 1,
+	remove_forwarded: 2,
+	cancel_request: 3,
+	resource_dropped: 4,
+	pipe_connected: 5,
+	pipe_failed: 6,
+	pipe_frame: 7,
+	datagram: 8,
+	pipe_join: 9,
+	pipe_joined: 10,
+	pipe_join_failed: 11,
+	pipe_offer: 12,
+	pipe_leave: 13,
+	pipe_release: 14,
+	stream_credit: 15,
 } as const;
 
 export interface Server<A> {

@@ -3,12 +3,13 @@
 // deno-lint-ignore-file
 export * as bool from "./bool.ts";
 export * as pipe from "./pipe.ts";
-export * as pstring_varint from "./pstring_varint.ts";
+export * as pstring_varu32 from "./pstring_varu32.ts";
 export * as test from "./test/mod.ts";
 export * as u8 from "./u8.ts";
-export * as varint from "./varint.ts";
-export * as varint_iterator from "./varint_iterator.ts";
-export * as varint_option from "./varint_option.ts";
-export * as varint_resource from "./varint_resource.ts";
-export * as varint_resource_array_inline_varint from "./varint_resource_array_inline_varint.ts";
+export * as varu32 from "./varu32.ts";
+export * as varu64 from "./varu64.ts";
+export * as varu64_iterator from "./varu64_iterator.ts";
+export * as varu64_option from "./varu64_option.ts";
+export * as varu64_resource from "./varu64_resource.ts";
+export * as varu64_resource_array_inline_varu32 from "./varu64_resource_array_inline_varu32.ts";
 export * as void from "./void.ts";

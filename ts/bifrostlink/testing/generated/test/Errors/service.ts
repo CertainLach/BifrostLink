@@ -33,9 +33,9 @@ export function isError(e: unknown): e is Error {
 }
 
 export const method = {
-	ok_or_service_err: 1n,
-	lookup: 2n,
-	unknown_err: 3n,
+	ok_or_service_err: 1,
+	lookup: 2,
+	unknown_err: 3,
 } as const;
 
 export interface Server<A> {

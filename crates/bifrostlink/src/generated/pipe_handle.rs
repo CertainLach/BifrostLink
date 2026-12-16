@@ -4,23 +4,23 @@ use crate::pds::{Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PipeHandle {
-	pub id: super::Varint,
+	pub id: super::Varu64,
 	pub hint: String,
 	pub candidates: Vec<super::PipeCandidate>,
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
-	super::varint::serialize(&_0.id, output)?;
-	super::pstring_varint::serialize(&_0.hint, output)?;
-	super::pipe_candidate_array_inline_varint::serialize(&_0.candidates, output)?;
+	super::varu64::serialize(&_0.id, output)?;
+	super::pstring_varu32::serialize(&_0.hint, output)?;
+	super::pipe_candidate_array_inline_varu32::serialize(&_0.candidates, output)?;
 	Ok(())
 }
 
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	input.expect(3)?;
-	let f_id = super::varint::deserialize(input)?;
-	let f_hint = super::pstring_varint::deserialize(input)?;
-	let f_candidates = super::pipe_candidate_array_inline_varint::deserialize(input)?;
+	let f_id = super::varu64::deserialize(input)?;
+	let f_hint = super::pstring_varu32::deserialize(input)?;
+	let f_candidates = super::pipe_candidate_array_inline_varu32::deserialize(input)?;
 	Ok(Ty {
 		id: f_id,
 		hint: f_hint,
@@ -29,9 +29,9 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 }
 
 pub fn size_of(_0: &Ty) -> usize {
-	super::varint::size_of(&_0.id)
-		+ super::pstring_varint::size_of(&_0.hint)
-		+ super::pipe_candidate_array_inline_varint::size_of(&_0.candidates)
+	super::varu64::size_of(&_0.id)
+		+ super::pstring_varu32::size_of(&_0.hint)
+		+ super::pipe_candidate_array_inline_varu32::size_of(&_0.candidates)
 }
 
 pub type Ty = PipeHandle;

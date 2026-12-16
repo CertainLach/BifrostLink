@@ -12,9 +12,9 @@ pub enum IteratorFrame {
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 	super::u8::serialize(&virtual_tag(_0), output)?;
 	match _0 {
-		Ty::Item(__v) => super::buffer_inline_varint::serialize(__v, output),
+		Ty::Item(__v) => super::buffer_inline_varu32::serialize(__v, output),
 		Ty::End => Ok(()),
-		Ty::Abort(__v) => super::pstring_varint::serialize(__v, output),
+		Ty::Abort(__v) => super::pstring_varu32::serialize(__v, output),
 	}
 }
 
@@ -23,13 +23,13 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	let __tagv = super::u8::deserialize(input)?;
 	let __tag = &__tagv;
 	if *__tag == 0_u8 {
-		return Ok(Ty::Item(super::buffer_inline_varint::deserialize(input)?));
+		return Ok(Ty::Item(super::buffer_inline_varu32::deserialize(input)?));
 	}
 	if *__tag == 1_u8 {
 		return Ok(Ty::End);
 	}
 	if *__tag == 2_u8 {
-		return Ok(Ty::Abort(super::pstring_varint::deserialize(input)?));
+		return Ok(Ty::Abort(super::pstring_varu32::deserialize(input)?));
 	}
 	Err(Error::InvalidValue)
 }
@@ -37,9 +37,9 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 pub fn size_of(_0: &Ty) -> usize {
 	super::u8::size_of(&virtual_tag(_0))
 		+ match _0 {
-			Ty::Item(__v) => super::buffer_inline_varint::size_of(__v),
+			Ty::Item(__v) => super::buffer_inline_varu32::size_of(__v),
 			Ty::End => 0,
-			Ty::Abort(__v) => super::pstring_varint::size_of(__v),
+			Ty::Abort(__v) => super::pstring_varu32::size_of(__v),
 		}
 }
 

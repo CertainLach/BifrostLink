@@ -5,22 +5,22 @@ use crate::pds::{Error, Input, Output, Result};
 #[derive(Debug, Clone, PartialEq)]
 pub enum PipeFrame<'i> {
 	Data(super::PipeData<'i>),
-	Probe(super::super::Varint),
+	Probe(super::super::Varu64),
 	Ack(super::super::PipeAck),
 	Stop,
-	Reset(super::PstringVarint<'i>),
-	Blocked(super::super::Varint),
+	Reset(super::PstringVaru32<'i>),
+	Blocked(super::super::Varu64),
 }
 
 pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 	super::super::u8::serialize(&virtual_tag(_0), output)?;
 	match _0 {
 		Ty::Data(__v) => super::pipe_data::serialize(__v, output),
-		Ty::Probe(__v) => super::super::varint::serialize(__v, output),
+		Ty::Probe(__v) => super::super::varu64::serialize(__v, output),
 		Ty::Ack(__v) => super::super::pipe_ack::serialize(__v, output),
 		Ty::Stop => Ok(()),
-		Ty::Reset(__v) => super::pstring_varint::serialize(__v, output),
-		Ty::Blocked(__v) => super::super::varint::serialize(__v, output),
+		Ty::Reset(__v) => super::pstring_varu32::serialize(__v, output),
+		Ty::Blocked(__v) => super::super::varu64::serialize(__v, output),
 	}
 }
 
@@ -32,7 +32,7 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 		return Ok(Ty::Data(super::pipe_data::deserialize(input)?));
 	}
 	if *__tag == 1_u8 {
-		return Ok(Ty::Probe(super::super::varint::deserialize(input)?));
+		return Ok(Ty::Probe(super::super::varu64::deserialize(input)?));
 	}
 	if *__tag == 2_u8 {
 		return Ok(Ty::Ack(super::super::pipe_ack::deserialize(input)?));
@@ -41,10 +41,10 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 		return Ok(Ty::Stop);
 	}
 	if *__tag == 4_u8 {
-		return Ok(Ty::Reset(super::pstring_varint::deserialize(input)?));
+		return Ok(Ty::Reset(super::pstring_varu32::deserialize(input)?));
 	}
 	if *__tag == 5_u8 {
-		return Ok(Ty::Blocked(super::super::varint::deserialize(input)?));
+		return Ok(Ty::Blocked(super::super::varu64::deserialize(input)?));
 	}
 	Err(Error::InvalidValue)
 }
@@ -53,11 +53,11 @@ pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
 	super::super::u8::size_of(&virtual_tag(_0))
 		+ match _0 {
 			Ty::Data(__v) => super::pipe_data::size_of(__v),
-			Ty::Probe(__v) => super::super::varint::size_of(__v),
+			Ty::Probe(__v) => super::super::varu64::size_of(__v),
 			Ty::Ack(__v) => super::super::pipe_ack::size_of(__v),
 			Ty::Stop => 0,
-			Ty::Reset(__v) => super::pstring_varint::size_of(__v),
-			Ty::Blocked(__v) => super::super::varint::size_of(__v),
+			Ty::Reset(__v) => super::pstring_varu32::size_of(__v),
+			Ty::Blocked(__v) => super::super::varu64::size_of(__v),
 		}
 }
 
@@ -89,7 +89,7 @@ pub fn view<'i>(_0: &'i super::super::PipeFrame) -> Ty<'i> {
 		super::super::PipeFrame::Probe(__v) => Ty::Probe(::core::clone::Clone::clone(__v)),
 		super::super::PipeFrame::Ack(__v) => Ty::Ack(::core::clone::Clone::clone(__v)),
 		super::super::PipeFrame::Stop => Ty::Stop,
-		super::super::PipeFrame::Reset(__v) => Ty::Reset(super::pstring_varint::view(__v)),
+		super::super::PipeFrame::Reset(__v) => Ty::Reset(super::pstring_varu32::view(__v)),
 		super::super::PipeFrame::Blocked(__v) => Ty::Blocked(::core::clone::Clone::clone(__v)),
 	}
 }

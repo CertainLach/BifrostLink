@@ -4,14 +4,14 @@ use crate::pds::{Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct HeaderResponse {
-	pub rid: super::Varint,
+	pub rid: super::Varu64,
 	pub from: super::AddressIndex,
 	pub to: super::AddressIndex,
 	pub status: super::ResponseStatus,
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
-	super::varint::serialize(&_0.rid, output)?;
+	super::varu64::serialize(&_0.rid, output)?;
 	super::address_index::serialize(&_0.from, output)?;
 	super::address_index::serialize(&_0.to, output)?;
 	super::response_status::serialize(&_0.status, output)?;
@@ -20,7 +20,7 @@ pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	input.expect(2)?;
-	let f_rid = super::varint::deserialize(input)?;
+	let f_rid = super::varu64::deserialize(input)?;
 	let f_from = super::address_index::deserialize(input)?;
 	let f_to = super::address_index::deserialize(input)?;
 	let f_status = super::response_status::deserialize(input)?;
@@ -33,7 +33,7 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 }
 
 pub fn size_of(_0: &Ty) -> usize {
-	super::varint::size_of(&_0.rid)
+	super::varu64::size_of(&_0.rid)
 		+ super::address_index::size_of(&_0.from)
 		+ super::address_index::size_of(&_0.to)
 		+ super::response_status::size_of(&_0.status)

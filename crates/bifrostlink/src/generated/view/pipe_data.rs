@@ -4,13 +4,13 @@ use crate::pds::{Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PipeData<'i> {
-	pub offset: super::super::Varint,
+	pub offset: super::super::Varu64,
 	pub fin: super::super::Bool,
 	pub data: super::RestBuffer<'i>,
 }
 
 pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
-	super::super::varint::serialize(&_0.offset, output)?;
+	super::super::varu64::serialize(&_0.offset, output)?;
 	super::super::bool::serialize(&_0.fin, output)?;
 	super::rest_buffer::serialize(&_0.data, output)?;
 	Ok(())
@@ -18,7 +18,7 @@ pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 
 pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 	input.expect(2)?;
-	let f_offset = super::super::varint::deserialize(input)?;
+	let f_offset = super::super::varu64::deserialize(input)?;
 	let f_fin = super::super::bool::deserialize(input)?;
 	let f_data = super::rest_buffer::deserialize(input)?;
 	Ok(Ty {
@@ -29,7 +29,7 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 }
 
 pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
-	super::super::varint::size_of(&_0.offset)
+	super::super::varu64::size_of(&_0.offset)
 		+ super::super::bool::size_of(&_0.fin)
 		+ super::rest_buffer::size_of(&_0.data)
 }

@@ -9,22 +9,22 @@ pub const SERVICE_ID: u32 = 0xfd22dc48;
 pub type Error = super::Error;
 
 pub mod method {
-	pub const PING: u64 = 1;
-	pub const SEEN: u64 = 2;
+	pub const PING: u32 = 1;
+	pub const SEEN: u32 = 2;
 }
 
 pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 	fn ping(
 		&self,
 		from: C::Address,
-		value: super::super::Varint,
+		value: super::super::Varu64,
 	) -> impl ::core::future::Future<
 		Output = ::core::result::Result<self::ping::Response, self::ping::Error>,
 	> + Send;
 	fn seen(
 		&self,
 		from: C::Address,
-		value: super::super::Varint,
+		value: super::super::Varu64,
 	) -> impl ::core::future::Future<Output = ()> + Send;
 
 	fn register_endpoints(self, rpc: &::bifrostlink::Rpc<C>)
@@ -107,7 +107,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 
 	pub async fn ping(
 		&self,
-		value: super::super::Varint,
+		value: super::super::Varu64,
 	) -> ::core::result::Result<self::ping::Response, self::ping::Error> {
 		let __request = self::ping::Request { value };
 		self.remote
@@ -123,7 +123,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 
 	pub fn seen(
 		&self,
-		value: super::super::Varint,
+		value: super::super::Varu64,
 	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::seen::Request { value };
 		self.remote

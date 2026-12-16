@@ -23,22 +23,22 @@ pub const SERVICE_ID: u32 = 0x6c878553;
 pub type Error = super::Error;
 
 pub mod method {
-	pub const ADD_FORWARDED: u64 = 0;
-	pub const UPDATE_FORWARDED: u64 = 1;
-	pub const REMOVE_FORWARDED: u64 = 2;
-	pub const CANCEL_REQUEST: u64 = 3;
-	pub const RESOURCE_DROPPED: u64 = 4;
-	pub const PIPE_CONNECTED: u64 = 5;
-	pub const PIPE_FAILED: u64 = 6;
-	pub const PIPE_FRAME: u64 = 7;
-	pub const DATAGRAM: u64 = 8;
-	pub const PIPE_JOIN: u64 = 9;
-	pub const PIPE_JOINED: u64 = 10;
-	pub const PIPE_JOIN_FAILED: u64 = 11;
-	pub const PIPE_OFFER: u64 = 12;
-	pub const PIPE_LEAVE: u64 = 13;
-	pub const PIPE_RELEASE: u64 = 14;
-	pub const STREAM_CREDIT: u64 = 15;
+	pub const ADD_FORWARDED: u32 = 0;
+	pub const UPDATE_FORWARDED: u32 = 1;
+	pub const REMOVE_FORWARDED: u32 = 2;
+	pub const CANCEL_REQUEST: u32 = 3;
+	pub const RESOURCE_DROPPED: u32 = 4;
+	pub const PIPE_CONNECTED: u32 = 5;
+	pub const PIPE_FAILED: u32 = 6;
+	pub const PIPE_FRAME: u32 = 7;
+	pub const DATAGRAM: u32 = 8;
+	pub const PIPE_JOIN: u32 = 9;
+	pub const PIPE_JOINED: u32 = 10;
+	pub const PIPE_JOIN_FAILED: u32 = 11;
+	pub const PIPE_OFFER: u32 = 12;
+	pub const PIPE_LEAVE: u32 = 13;
+	pub const PIPE_RELEASE: u32 = 14;
+	pub const STREAM_CREDIT: u32 = 15;
 }
 
 pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
@@ -47,14 +47,14 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 		from: C::Address,
 		index: super::super::U16,
 		to: super::super::Address,
-		rtt: super::super::Varint,
+		rtt: super::super::Varu32,
 		path: Vec<super::super::Address>,
 	) -> impl ::core::future::Future<Output = ()> + Send;
 	fn update_forwarded(
 		&self,
 		from: C::Address,
 		index: super::super::U16,
-		rtt: super::super::Varint,
+		rtt: super::super::Varu32,
 		path: Vec<super::super::Address>,
 	) -> impl ::core::future::Future<Output = ()> + Send;
 	fn remove_forwarded(
@@ -67,36 +67,36 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 	fn cancel_request(
 		&self,
 		from: C::Address,
-		rid: super::super::Varint,
+		rid: super::super::Varu64,
 	) -> impl ::core::future::Future<Output = ()> + Send;
 	fn resource_dropped(
 		&self,
 		from: C::Address,
-		id: super::super::Varint,
+		id: super::super::Varu64,
 	) -> impl ::core::future::Future<Output = ()> + Send;
 	fn pipe_connected(
 		&self,
 		from: C::Address,
-		id: super::super::Varint,
+		id: super::super::Varu64,
 		provider: String,
 	) -> impl ::core::future::Future<Output = ()> + Send;
 	fn pipe_failed(
 		&self,
 		from: C::Address,
-		id: super::super::Varint,
+		id: super::super::Varu64,
 		error: String,
 	) -> impl ::core::future::Future<Output = ()> + Send;
 	fn pipe_frame(
 		&self,
 		from: C::Address,
-		id: super::super::Varint,
+		id: super::super::Varu64,
 		from_offerer: super::super::Bool,
 		frame: super::super::PipeFrame,
 	) -> impl ::core::future::Future<Output = ()> + Send;
 	fn datagram(
 		&self,
 		from: C::Address,
-		channel: super::super::Varint,
+		channel: super::super::Varu64,
 		payload: super::super::RestBuffer,
 	) -> impl ::core::future::Future<Output = ()> + Send;
 	fn pipe_join(
@@ -135,13 +135,13 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 	fn pipe_release(
 		&self,
 		from: C::Address,
-		id: super::super::Varint,
+		id: super::super::Varu64,
 	) -> impl ::core::future::Future<Output = ()> + Send;
 	fn stream_credit(
 		&self,
 		from: C::Address,
-		rid: super::super::Varint,
-		credits: super::super::Varint,
+		rid: super::super::Varu64,
+		credits: super::super::Varu32,
 	) -> impl ::core::future::Future<Output = ()> + Send;
 
 	fn register_endpoints(self, rpc: &::bifrostlink::Rpc<C>)
@@ -525,7 +525,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 		&self,
 		index: super::super::U16,
 		to: super::super::Address,
-		rtt: super::super::Varint,
+		rtt: super::super::Varu32,
 		path: Vec<super::super::Address>,
 	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::add_forwarded::Request {
@@ -543,7 +543,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 	pub fn update_forwarded(
 		&self,
 		index: super::super::U16,
-		rtt: super::super::Varint,
+		rtt: super::super::Varu32,
 		path: Vec<super::super::Address>,
 	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::update_forwarded::Request { index, rtt, path };
@@ -571,7 +571,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 
 	pub fn cancel_request(
 		&self,
-		rid: super::super::Varint,
+		rid: super::super::Varu64,
 	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::cancel_request::Request { rid };
 		self.remote
@@ -582,7 +582,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 
 	pub fn resource_dropped(
 		&self,
-		id: super::super::Varint,
+		id: super::super::Varu64,
 	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::resource_dropped::Request { id };
 		self.remote
@@ -593,7 +593,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 
 	pub fn pipe_connected(
 		&self,
-		id: super::super::Varint,
+		id: super::super::Varu64,
 		provider: String,
 	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::pipe_connected::Request { id, provider };
@@ -605,7 +605,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 
 	pub fn pipe_failed(
 		&self,
-		id: super::super::Varint,
+		id: super::super::Varu64,
 		error: String,
 	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::pipe_failed::Request { id, error };
@@ -617,7 +617,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 
 	pub fn pipe_frame(
 		&self,
-		id: super::super::Varint,
+		id: super::super::Varu64,
 		from_offerer: super::super::Bool,
 		frame: super::super::PipeFrame,
 	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
@@ -634,7 +634,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 
 	pub fn datagram(
 		&self,
-		channel: super::super::Varint,
+		channel: super::super::Varu64,
 		payload: super::super::RestBuffer,
 	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::datagram::Request { channel, payload };
@@ -718,7 +718,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 
 	pub fn pipe_release(
 		&self,
-		id: super::super::Varint,
+		id: super::super::Varu64,
 	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::pipe_release::Request { id };
 		self.remote
@@ -729,8 +729,8 @@ impl<C: ::bifrostlink::Config> Client<C> {
 
 	pub fn stream_credit(
 		&self,
-		rid: super::super::Varint,
-		credits: super::super::Varint,
+		rid: super::super::Varu64,
+		credits: super::super::Varu32,
 	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::stream_credit::Request { rid, credits };
 		self.remote

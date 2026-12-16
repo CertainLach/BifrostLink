@@ -5,19 +5,19 @@ use crate::pds::{Input, Output, Result};
 #[derive(Debug)]
 pub struct Request {
 	pub io: ::bifrostlink::Pipe,
-	pub len: super::super::super::super::Varint,
+	pub len: super::super::super::super::Varu64,
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 	super::super::super::super::pipe::serialize(&_0.io, output)?;
-	super::super::super::super::varint::serialize(&_0.len, output)?;
+	super::super::super::super::varu64::serialize(&_0.len, output)?;
 	Ok(())
 }
 
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	input.expect(1)?;
 	let f_io = super::super::super::super::pipe::deserialize(input)?;
-	let f_len = super::super::super::super::varint::deserialize(input)?;
+	let f_len = super::super::super::super::varu64::deserialize(input)?;
 	Ok(Ty {
 		io: f_io,
 		len: f_len,
@@ -26,7 +26,7 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 
 pub fn size_of(_0: &Ty) -> usize {
 	super::super::super::super::pipe::size_of(&_0.io)
-		+ super::super::super::super::varint::size_of(&_0.len)
+		+ super::super::super::super::varu64::size_of(&_0.len)
 }
 
 pub type Ty = Request;

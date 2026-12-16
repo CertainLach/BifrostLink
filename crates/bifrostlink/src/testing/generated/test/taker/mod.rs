@@ -9,15 +9,15 @@ pub const SERVICE_ID: u32 = 0x5de3f5ff;
 pub type Error = super::Error;
 
 pub mod method {
-	pub const TAKE: u64 = 1;
-	pub const ASK: u64 = 2;
+	pub const TAKE: u32 = 1;
+	pub const ASK: u32 = 2;
 }
 
 pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 	fn take(
 		&self,
 		from: C::Address,
-		res: ::bifrostlink::Resource<super::super::Varint>,
+		res: ::bifrostlink::Resource<super::super::Varu64>,
 	) -> impl ::core::future::Future<
 		Output = ::core::result::Result<self::take::Response, self::take::Error>,
 	> + Send;
@@ -106,7 +106,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 
 	pub async fn take(
 		&self,
-		res: ::bifrostlink::Resource<super::super::Varint>,
+		res: ::bifrostlink::Resource<super::super::Varu64>,
 	) -> ::core::result::Result<self::take::Response, self::take::Error> {
 		let __request = self::take::Request { res };
 		self.remote

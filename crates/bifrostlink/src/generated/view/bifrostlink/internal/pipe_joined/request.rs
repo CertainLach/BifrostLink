@@ -4,14 +4,14 @@ use crate::pds::{Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Request<'i> {
-	pub token: super::super::super::super::BufferInlineVarint<'i>,
+	pub token: super::super::super::super::BufferInlineVaru32<'i>,
 	pub offerer: super::super::super::super::super::Bool,
 	pub peer: super::super::super::super::Address<'i>,
 	pub handle: super::super::super::super::PipeHandleOption<'i>,
 }
 
 pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
-	super::super::super::super::buffer_inline_varint::serialize(&_0.token, output)?;
+	super::super::super::super::buffer_inline_varu32::serialize(&_0.token, output)?;
 	super::super::super::super::super::bool::serialize(&_0.offerer, output)?;
 	super::super::super::super::address::serialize(&_0.peer, output)?;
 	super::super::super::super::pipe_handle_option::serialize(&_0.handle, output)?;
@@ -20,7 +20,7 @@ pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 
 pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 	input.expect(4)?;
-	let f_token = super::super::super::super::buffer_inline_varint::deserialize(input)?;
+	let f_token = super::super::super::super::buffer_inline_varu32::deserialize(input)?;
 	let f_offerer = super::super::super::super::super::bool::deserialize(input)?;
 	let f_peer = super::super::super::super::address::deserialize(input)?;
 	let f_handle = super::super::super::super::pipe_handle_option::deserialize(input)?;
@@ -33,7 +33,7 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 }
 
 pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
-	super::super::super::super::buffer_inline_varint::size_of(&_0.token)
+	super::super::super::super::buffer_inline_varu32::size_of(&_0.token)
 		+ super::super::super::super::super::bool::size_of(&_0.offerer)
 		+ super::super::super::super::address::size_of(&_0.peer)
 		+ super::super::super::super::pipe_handle_option::size_of(&_0.handle)
@@ -41,7 +41,7 @@ pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
 
 pub fn view<'i>(_0: &'i super::super::super::super::super::bifrostlink::internal::pipe_joined::Request) -> Ty<'i> {
 	Ty {
-		token: super::super::super::super::buffer_inline_varint::view(&_0.token),
+		token: super::super::super::super::buffer_inline_varu32::view(&_0.token),
 		offerer: ::core::clone::Clone::clone(&_0.offerer),
 		peer: super::super::super::super::address::view(&_0.peer),
 		handle: super::super::super::super::pipe_handle_option::view(&_0.handle),

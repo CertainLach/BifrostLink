@@ -8,18 +8,18 @@ pub struct FutureError {
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
-	super::super::pstring_varint::serialize(&_0.detail, output)?;
+	super::super::pstring_varu32::serialize(&_0.detail, output)?;
 	Ok(())
 }
 
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	input.expect(1)?;
-	let f_detail = super::super::pstring_varint::deserialize(input)?;
+	let f_detail = super::super::pstring_varu32::deserialize(input)?;
 	Ok(Ty { detail: f_detail })
 }
 
 pub fn size_of(_0: &Ty) -> usize {
-	super::super::pstring_varint::size_of(&_0.detail)
+	super::super::pstring_varu32::size_of(&_0.detail)
 }
 
 pub type Ty = FutureError;

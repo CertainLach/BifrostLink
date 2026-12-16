@@ -5,22 +5,22 @@ use crate::pds::{Error, Input, Output, Result};
 #[derive(Debug, Clone, PartialEq)]
 pub enum PipeFrame {
 	Data(super::PipeData),
-	Probe(super::Varint),
+	Probe(super::Varu64),
 	Ack(super::PipeAck),
 	Stop,
 	Reset(String),
-	Blocked(super::Varint),
+	Blocked(super::Varu64),
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 	super::u8::serialize(&virtual_tag(_0), output)?;
 	match _0 {
 		Ty::Data(__v) => super::pipe_data::serialize(__v, output),
-		Ty::Probe(__v) => super::varint::serialize(__v, output),
+		Ty::Probe(__v) => super::varu64::serialize(__v, output),
 		Ty::Ack(__v) => super::pipe_ack::serialize(__v, output),
 		Ty::Stop => Ok(()),
-		Ty::Reset(__v) => super::pstring_varint::serialize(__v, output),
-		Ty::Blocked(__v) => super::varint::serialize(__v, output),
+		Ty::Reset(__v) => super::pstring_varu32::serialize(__v, output),
+		Ty::Blocked(__v) => super::varu64::serialize(__v, output),
 	}
 }
 
@@ -32,7 +32,7 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 		return Ok(Ty::Data(super::pipe_data::deserialize(input)?));
 	}
 	if *__tag == 1_u8 {
-		return Ok(Ty::Probe(super::varint::deserialize(input)?));
+		return Ok(Ty::Probe(super::varu64::deserialize(input)?));
 	}
 	if *__tag == 2_u8 {
 		return Ok(Ty::Ack(super::pipe_ack::deserialize(input)?));
@@ -41,10 +41,10 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 		return Ok(Ty::Stop);
 	}
 	if *__tag == 4_u8 {
-		return Ok(Ty::Reset(super::pstring_varint::deserialize(input)?));
+		return Ok(Ty::Reset(super::pstring_varu32::deserialize(input)?));
 	}
 	if *__tag == 5_u8 {
-		return Ok(Ty::Blocked(super::varint::deserialize(input)?));
+		return Ok(Ty::Blocked(super::varu64::deserialize(input)?));
 	}
 	Err(Error::InvalidValue)
 }
@@ -53,11 +53,11 @@ pub fn size_of(_0: &Ty) -> usize {
 	super::u8::size_of(&virtual_tag(_0))
 		+ match _0 {
 			Ty::Data(__v) => super::pipe_data::size_of(__v),
-			Ty::Probe(__v) => super::varint::size_of(__v),
+			Ty::Probe(__v) => super::varu64::size_of(__v),
 			Ty::Ack(__v) => super::pipe_ack::size_of(__v),
 			Ty::Stop => 0,
-			Ty::Reset(__v) => super::pstring_varint::size_of(__v),
-			Ty::Blocked(__v) => super::varint::size_of(__v),
+			Ty::Reset(__v) => super::pstring_varu32::size_of(__v),
+			Ty::Blocked(__v) => super::varu64::size_of(__v),
 		}
 }
 

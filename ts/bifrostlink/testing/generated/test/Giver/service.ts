@@ -15,8 +15,8 @@ export const ERROR_ENCODERS = pds$protocol$error.ERROR_ENCODERS;
 export const isError = pds$protocol$error.isError;
 
 export const method = {
-	give: 1n,
-	give_many: 2n,
+	give: 1,
+	give_many: 2,
 } as const;
 
 export interface Server<A> {

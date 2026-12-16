@@ -5,12 +5,16 @@ import * as pds$test$Denied from "../Denied.ts";
 import * as pds$test$IoFailed from "../IoFailed.ts";
 import * as pds$test$Streamer$echo_stream$Request from "./echo_stream/Request.ts";
 import * as pds$test$Streamer$echo_stream$Response from "./echo_stream/Response.ts";
+import * as pds$test$Streamer$labeled_stream$Request from "./labeled_stream/Request.ts";
+import * as pds$test$Streamer$labeled_stream$Response from "./labeled_stream/Response.ts";
 import * as pds$test$Streamer$range$Request from "./range/Request.ts";
 import * as pds$test$Streamer$range$Response from "./range/Response.ts";
 import * as pds$err$range from "./range/error.ts";
 import * as pds$test$Streamer$reject_early$Request from "./reject_early/Request.ts";
 import * as pds$test$Streamer$reject_early$Response from "./reject_early/Response.ts";
 import * as pds$err$reject_early from "./reject_early/error.ts";
+import * as pds$test$Streamer$stream_of_streams$Request from "./stream_of_streams/Request.ts";
+import * as pds$test$Streamer$stream_of_streams$Response from "./stream_of_streams/Response.ts";
 import * as pds$test$Streamer$sum$Request from "./sum/Request.ts";
 import * as pds$test$Streamer$sum$Response from "./sum/Response.ts";
 import { type Call, type ErrorDecoder, type ErrorEncoder, type OutputStream, type Remote, type Rpc, RpcError, type StreamOptions } from "../../../pds.ts";
@@ -35,10 +39,12 @@ export function isError(e: unknown): e is Error {
 }
 
 export const method = {
-	range: 1n,
-	sum: 2n,
-	echo_stream: 3n,
-	reject_early: 4n,
+	range: 1,
+	sum: 2,
+	echo_stream: 3,
+	reject_early: 4,
+	labeled_stream: 5,
+	stream_of_streams: 6,
 } as const;
 
 export interface Server<A> {
@@ -66,6 +72,18 @@ export interface Server<A> {
 	):
 		| Promise<pds$test$Streamer$reject_early$Response.Ty>
 		| pds$test$Streamer$reject_early$Response.Ty;
+	labeled_stream(
+		from: A,
+		request: pds$test$Streamer$labeled_stream$Request.Ty,
+		signal: AbortSignal,
+	):
+		| Promise<pds$test$Streamer$labeled_stream$Response.Ty>
+		| pds$test$Streamer$labeled_stream$Response.Ty;
+	stream_of_streams(
+		from: A,
+		request: pds$test$Streamer$stream_of_streams$Request.Ty,
+		signal: AbortSignal,
+	): AsyncIterable<pds$test$Streamer$stream_of_streams$Response.Ty>;
 }
 
 export function register_endpoints<A>(server: Server<A>, rpc: Rpc<A>): void {
@@ -119,6 +137,33 @@ export function register_endpoints<A>(server: Server<A>, rpc: Rpc<A>): void {
 				pds$test$Streamer$reject_early$Response.serialize(response, output)
 			);
 		},
+	);
+	rpc.registerRequest(
+		SERVICE_ID,
+		method.labeled_stream,
+		false,
+		ERROR_ENCODERS,
+		async (from: A, call: Call<A>, signal: AbortSignal) => {
+			const request = call.decode(
+				pds$test$Streamer$labeled_stream$Request.deserialize,
+			);
+			const response = await server.labeled_stream(from, request, signal);
+			return call.encode((output) =>
+				pds$test$Streamer$labeled_stream$Response.serialize(response, output)
+			);
+		},
+	);
+	rpc.registerStream(
+		SERVICE_ID,
+		method.stream_of_streams,
+		ERROR_ENCODERS,
+		(from: A, call: Call<A>, signal: AbortSignal) => {
+			const request = call.decode(
+				pds$test$Streamer$stream_of_streams$Request.deserialize,
+			);
+			return server.stream_of_streams(from, request, signal);
+		},
+		(item, output) => pds$test$Streamer$stream_of_streams$Response.serialize(item, output),
 	);
 }
 
@@ -184,6 +229,36 @@ export class Client<A> {
 			pds$test$Streamer$reject_early$Response.deserialize,
 			pds$err$reject_early.ERROR_DECODERS,
 			signal,
+		);
+	}
+
+	labeled_stream(
+		request: pds$test$Streamer$labeled_stream$Request.Ty,
+		signal?: AbortSignal,
+	): Promise<pds$test$Streamer$labeled_stream$Response.Ty> {
+		return this.remote.request(
+			SERVICE_ID,
+			method.labeled_stream,
+			(output) =>
+				pds$test$Streamer$labeled_stream$Request.serialize(request, output),
+			pds$test$Streamer$labeled_stream$Response.deserialize,
+			ERROR_DECODERS,
+			signal,
+		);
+	}
+
+	stream_of_streams(
+		request: pds$test$Streamer$stream_of_streams$Request.Ty,
+		options?: StreamOptions,
+	): OutputStream<pds$test$Streamer$stream_of_streams$Response.Ty> {
+		return this.remote.requestStream(
+			SERVICE_ID,
+			method.stream_of_streams,
+			(output) =>
+				pds$test$Streamer$stream_of_streams$Request.serialize(request, output),
+			pds$test$Streamer$stream_of_streams$Response.deserialize,
+			ERROR_DECODERS,
+			options,
 		);
 	}
 }

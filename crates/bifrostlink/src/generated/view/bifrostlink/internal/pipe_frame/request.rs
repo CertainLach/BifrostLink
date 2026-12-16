@@ -4,13 +4,13 @@ use crate::pds::{Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Request<'i> {
-	pub id: super::super::super::super::super::Varint,
+	pub id: super::super::super::super::super::Varu64,
 	pub from_offerer: super::super::super::super::super::Bool,
 	pub frame: super::super::super::super::PipeFrame<'i>,
 }
 
 pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
-	super::super::super::super::super::varint::serialize(&_0.id, output)?;
+	super::super::super::super::super::varu64::serialize(&_0.id, output)?;
 	super::super::super::super::super::bool::serialize(&_0.from_offerer, output)?;
 	super::super::super::super::pipe_frame::serialize(&_0.frame, output)?;
 	Ok(())
@@ -18,7 +18,7 @@ pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 
 pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 	input.expect(3)?;
-	let f_id = super::super::super::super::super::varint::deserialize(input)?;
+	let f_id = super::super::super::super::super::varu64::deserialize(input)?;
 	let f_from_offerer = super::super::super::super::super::bool::deserialize(input)?;
 	let f_frame = super::super::super::super::pipe_frame::deserialize(input)?;
 	Ok(Ty {
@@ -29,7 +29,7 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 }
 
 pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
-	super::super::super::super::super::varint::size_of(&_0.id)
+	super::super::super::super::super::varu64::size_of(&_0.id)
 		+ super::super::super::super::super::bool::size_of(&_0.from_offerer)
 		+ super::super::super::super::pipe_frame::size_of(&_0.frame)
 }

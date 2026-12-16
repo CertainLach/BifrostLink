@@ -2,25 +2,25 @@
 // deno-fmt-ignore-file
 // deno-lint-ignore-file
 import * as pds$bool from "./bool.ts";
-import * as pds$varint from "./varint.ts";
+import * as pds$varu64 from "./varu64.ts";
 import type { Input, Output } from "../pds.ts";
 
 export type Ty = {
-	id: pds$varint.Ty;
+	id: pds$varu64.Ty;
 	from_offerer: pds$bool.Ty;
 };
 
 export function serialize(_0: Ty, output: Output): void {
-	pds$varint.serialize(_0.id, output);
+	pds$varu64.serialize(_0.id, output);
 	pds$bool.serialize(_0.from_offerer, output);
 }
 
 export function deserialize(input: Input): Ty {
-	const f_id = pds$varint.deserialize(input);
+	const f_id = pds$varu64.deserialize(input);
 	const f_from_offerer = pds$bool.deserialize(input);
 	return { id: f_id, from_offerer: f_from_offerer };
 }
 
 export function size_of(_0: Ty): number {
-	return pds$varint.size_of(_0.id) + pds$bool.size_of(_0.from_offerer);
+	return pds$varu64.size_of(_0.id) + pds$bool.size_of(_0.from_offerer);
 }

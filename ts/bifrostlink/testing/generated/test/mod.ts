@@ -6,6 +6,7 @@ export * as Errors from "./Errors/mod.ts";
 export * as FutureError from "./FutureError.ts";
 export * as Giver from "./Giver/mod.ts";
 export * as IoFailed from "./IoFailed.ts";
+export * as LabeledStream from "./LabeledStream.ts";
 export * as NotFound from "./NotFound.ts";
 export * as Pinger from "./Pinger/mod.ts";
 export * as Piper from "./Piper/mod.ts";

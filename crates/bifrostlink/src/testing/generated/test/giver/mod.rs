@@ -9,20 +9,20 @@ pub const SERVICE_ID: u32 = 0xc5cb8c27;
 pub type Error = super::Error;
 
 pub mod method {
-	pub const GIVE: u64 = 1;
-	pub const GIVE_MANY: u64 = 2;
+	pub const GIVE: u32 = 1;
+	pub const GIVE_MANY: u32 = 2;
 }
 
 pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 	fn give(
 		&self,
 		from: C::Address,
-		res: ::bifrostlink::Resource<super::super::Varint>,
+		res: ::bifrostlink::Resource<super::super::Varu64>,
 	) -> impl ::core::future::Future<Output = ()> + Send;
 	fn give_many(
 		&self,
 		from: C::Address,
-		res: Vec<::bifrostlink::Resource<super::super::Varint>>,
+		res: Vec<::bifrostlink::Resource<super::super::Varu64>>,
 	) -> impl ::core::future::Future<Output = ()> + Send;
 
 	fn register_endpoints(self, rpc: &::bifrostlink::Rpc<C>)
@@ -105,7 +105,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 
 	pub fn give(
 		&self,
-		res: ::bifrostlink::Resource<super::super::Varint>,
+		res: ::bifrostlink::Resource<super::super::Varu64>,
 	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::give::Request { res };
 		self.remote
@@ -116,7 +116,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 
 	pub fn give_many(
 		&self,
-		res: Vec<::bifrostlink::Resource<super::super::Varint>>,
+		res: Vec<::bifrostlink::Resource<super::super::Varu64>>,
 	) -> ::core::result::Result<(), ::bifrostlink::RpcError> {
 		let __request = self::give_many::Request { res };
 		self.remote

@@ -4,6 +4,6 @@ pub mod request;
 
 pub use self::request::Request;
 pub use self::response::Ty as Response;
-pub use super::super::super::varint_resource as response;
+pub use super::super::super::varu64_resource as response;
 
 pub type Error = super::Error;

@@ -3,29 +3,29 @@
 // deno-lint-ignore-file
 import * as pds$bool from "./bool.ts";
 import * as pds$restBuffer from "./restBuffer.ts";
-import * as pds$varint from "./varint.ts";
+import * as pds$varu64 from "./varu64.ts";
 import type { Input, Output } from "../pds.ts";
 
 export type Ty = {
-	offset: pds$varint.Ty;
+	offset: pds$varu64.Ty;
 	fin: pds$bool.Ty;
 	data: pds$restBuffer.Ty;
 };
 
 export function serialize(_0: Ty, output: Output): void {
-	pds$varint.serialize(_0.offset, output);
+	pds$varu64.serialize(_0.offset, output);
 	pds$bool.serialize(_0.fin, output);
 	pds$restBuffer.serialize(_0.data, output);
 }
 
 export function deserialize(input: Input): Ty {
-	const f_offset = pds$varint.deserialize(input);
+	const f_offset = pds$varu64.deserialize(input);
 	const f_fin = pds$bool.deserialize(input);
 	const f_data = pds$restBuffer.deserialize(input);
 	return { offset: f_offset, fin: f_fin, data: f_data };
 }
 
 export function size_of(_0: Ty): number {
-	return pds$varint.size_of(_0.offset) + pds$bool.size_of(_0.fin) +
+	return pds$varu64.size_of(_0.offset) + pds$bool.size_of(_0.fin) +
 		pds$restBuffer.size_of(_0.data);
 }

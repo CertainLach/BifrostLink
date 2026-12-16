@@ -18,11 +18,11 @@ pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 	match _0 {
 		Ty::UnknownService => Ok(()),
 		Ty::UnknownMethod => Ok(()),
-		Ty::BadRequest(__v) => super::pstring_varint::serialize(__v, output),
+		Ty::BadRequest(__v) => super::pstring_varu32::serialize(__v, output),
 		Ty::Cancelled => Ok(()),
-		Ty::Internal(__v) => super::pstring_varint::serialize(__v, output),
+		Ty::Internal(__v) => super::pstring_varu32::serialize(__v, output),
 		Ty::NotStreaming => Ok(()),
-		Ty::Protocol(__v) => super::pstring_varint::serialize(__v, output),
+		Ty::Protocol(__v) => super::pstring_varu32::serialize(__v, output),
 	}
 }
 
@@ -37,19 +37,19 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 		return Ok(Ty::UnknownMethod);
 	}
 	if *__tag == 2_u8 {
-		return Ok(Ty::BadRequest(super::pstring_varint::deserialize(input)?));
+		return Ok(Ty::BadRequest(super::pstring_varu32::deserialize(input)?));
 	}
 	if *__tag == 3_u8 {
 		return Ok(Ty::Cancelled);
 	}
 	if *__tag == 4_u8 {
-		return Ok(Ty::Internal(super::pstring_varint::deserialize(input)?));
+		return Ok(Ty::Internal(super::pstring_varu32::deserialize(input)?));
 	}
 	if *__tag == 5_u8 {
 		return Ok(Ty::NotStreaming);
 	}
 	if *__tag == 6_u8 {
-		return Ok(Ty::Protocol(super::pstring_varint::deserialize(input)?));
+		return Ok(Ty::Protocol(super::pstring_varu32::deserialize(input)?));
 	}
 	Err(Error::InvalidValue)
 }
@@ -59,11 +59,11 @@ pub fn size_of(_0: &Ty) -> usize {
 		+ match _0 {
 			Ty::UnknownService => 0,
 			Ty::UnknownMethod => 0,
-			Ty::BadRequest(__v) => super::pstring_varint::size_of(__v),
+			Ty::BadRequest(__v) => super::pstring_varu32::size_of(__v),
 			Ty::Cancelled => 0,
-			Ty::Internal(__v) => super::pstring_varint::size_of(__v),
+			Ty::Internal(__v) => super::pstring_varu32::size_of(__v),
 			Ty::NotStreaming => 0,
-			Ty::Protocol(__v) => super::pstring_varint::size_of(__v),
+			Ty::Protocol(__v) => super::pstring_varu32::size_of(__v),
 		}
 }
 

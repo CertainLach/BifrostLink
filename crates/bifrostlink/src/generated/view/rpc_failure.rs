@@ -6,11 +6,11 @@ use crate::pds::{Error, Input, Output, Result};
 pub enum RpcFailure<'i> {
 	UnknownService,
 	UnknownMethod,
-	BadRequest(super::PstringVarint<'i>),
+	BadRequest(super::PstringVaru32<'i>),
 	Cancelled,
-	Internal(super::PstringVarint<'i>),
+	Internal(super::PstringVaru32<'i>),
 	NotStreaming,
-	Protocol(super::PstringVarint<'i>),
+	Protocol(super::PstringVaru32<'i>),
 }
 
 pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
@@ -18,11 +18,11 @@ pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 	match _0 {
 		Ty::UnknownService => Ok(()),
 		Ty::UnknownMethod => Ok(()),
-		Ty::BadRequest(__v) => super::pstring_varint::serialize(__v, output),
+		Ty::BadRequest(__v) => super::pstring_varu32::serialize(__v, output),
 		Ty::Cancelled => Ok(()),
-		Ty::Internal(__v) => super::pstring_varint::serialize(__v, output),
+		Ty::Internal(__v) => super::pstring_varu32::serialize(__v, output),
 		Ty::NotStreaming => Ok(()),
-		Ty::Protocol(__v) => super::pstring_varint::serialize(__v, output),
+		Ty::Protocol(__v) => super::pstring_varu32::serialize(__v, output),
 	}
 }
 
@@ -37,19 +37,19 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 		return Ok(Ty::UnknownMethod);
 	}
 	if *__tag == 2_u8 {
-		return Ok(Ty::BadRequest(super::pstring_varint::deserialize(input)?));
+		return Ok(Ty::BadRequest(super::pstring_varu32::deserialize(input)?));
 	}
 	if *__tag == 3_u8 {
 		return Ok(Ty::Cancelled);
 	}
 	if *__tag == 4_u8 {
-		return Ok(Ty::Internal(super::pstring_varint::deserialize(input)?));
+		return Ok(Ty::Internal(super::pstring_varu32::deserialize(input)?));
 	}
 	if *__tag == 5_u8 {
 		return Ok(Ty::NotStreaming);
 	}
 	if *__tag == 6_u8 {
-		return Ok(Ty::Protocol(super::pstring_varint::deserialize(input)?));
+		return Ok(Ty::Protocol(super::pstring_varu32::deserialize(input)?));
 	}
 	Err(Error::InvalidValue)
 }
@@ -59,11 +59,11 @@ pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
 		+ match _0 {
 			Ty::UnknownService => 0,
 			Ty::UnknownMethod => 0,
-			Ty::BadRequest(__v) => super::pstring_varint::size_of(__v),
+			Ty::BadRequest(__v) => super::pstring_varu32::size_of(__v),
 			Ty::Cancelled => 0,
-			Ty::Internal(__v) => super::pstring_varint::size_of(__v),
+			Ty::Internal(__v) => super::pstring_varu32::size_of(__v),
 			Ty::NotStreaming => 0,
-			Ty::Protocol(__v) => super::pstring_varint::size_of(__v),
+			Ty::Protocol(__v) => super::pstring_varu32::size_of(__v),
 		}
 }
 
@@ -96,12 +96,12 @@ pub fn view<'i>(_0: &'i super::super::RpcFailure) -> Ty<'i> {
 		super::super::RpcFailure::UnknownService => Ty::UnknownService,
 		super::super::RpcFailure::UnknownMethod => Ty::UnknownMethod,
 		super::super::RpcFailure::BadRequest(__v) => {
-			Ty::BadRequest(super::pstring_varint::view(__v))
+			Ty::BadRequest(super::pstring_varu32::view(__v))
 		}
 		super::super::RpcFailure::Cancelled => Ty::Cancelled,
-		super::super::RpcFailure::Internal(__v) => Ty::Internal(super::pstring_varint::view(__v)),
+		super::super::RpcFailure::Internal(__v) => Ty::Internal(super::pstring_varu32::view(__v)),
 		super::super::RpcFailure::NotStreaming => Ty::NotStreaming,
-		super::super::RpcFailure::Protocol(__v) => Ty::Protocol(super::pstring_varint::view(__v)),
+		super::super::RpcFailure::Protocol(__v) => Ty::Protocol(super::pstring_varu32::view(__v)),
 	}
 }
 

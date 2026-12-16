@@ -4,13 +4,13 @@ use crate::pds::{Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PipeData {
-	pub offset: super::Varint,
+	pub offset: super::Varu64,
 	pub fin: super::Bool,
 	pub data: super::RestBuffer,
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
-	super::varint::serialize(&_0.offset, output)?;
+	super::varu64::serialize(&_0.offset, output)?;
 	super::bool::serialize(&_0.fin, output)?;
 	super::rest_buffer::serialize(&_0.data, output)?;
 	Ok(())
@@ -18,7 +18,7 @@ pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	input.expect(2)?;
-	let f_offset = super::varint::deserialize(input)?;
+	let f_offset = super::varu64::deserialize(input)?;
 	let f_fin = super::bool::deserialize(input)?;
 	let f_data = super::rest_buffer::deserialize(input)?;
 	Ok(Ty {
@@ -29,7 +29,7 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 }
 
 pub fn size_of(_0: &Ty) -> usize {
-	super::varint::size_of(&_0.offset)
+	super::varu64::size_of(&_0.offset)
 		+ super::bool::size_of(&_0.fin)
 		+ super::rest_buffer::size_of(&_0.data)
 }

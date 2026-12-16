@@ -2,23 +2,25 @@
 #![cfg_attr(rustfmt, rustfmt::skip)]
 pub mod bool;
 pub mod pipe;
-pub mod pstring_varint;
+pub mod pstring_varu32;
 pub mod test;
 pub mod u8;
-pub mod varint;
-pub mod varint_iterator;
-pub mod varint_option;
-pub mod varint_resource;
-pub mod varint_resource_array_inline_varint;
+pub mod varu32;
+pub mod varu64;
+pub mod varu64_iterator;
+pub mod varu64_option;
+pub mod varu64_resource;
+pub mod varu64_resource_array_inline_varu32;
 pub mod void;
 
 pub use self::bool::Ty as Bool;
 pub use self::pipe::Ty as Pipe;
-pub use self::pstring_varint::Ty as PstringVarint;
+pub use self::pstring_varu32::Ty as PstringVaru32;
 pub use self::u8::Ty as U8;
-pub use self::varint::Ty as Varint;
-pub use self::varint_iterator::Ty as VarintIterator;
-pub use self::varint_option::Ty as VarintOption;
-pub use self::varint_resource::Ty as VarintResource;
-pub use self::varint_resource_array_inline_varint::Ty as VarintResourceArrayInlineVarint;
+pub use self::varu32::Ty as Varu32;
+pub use self::varu64::Ty as Varu64;
+pub use self::varu64_iterator::Ty as Varu64Iterator;
+pub use self::varu64_option::Ty as Varu64Option;
+pub use self::varu64_resource::Ty as Varu64Resource;
+pub use self::varu64_resource_array_inline_varu32::Ty as Varu64ResourceArrayInlineVaru32;
 pub use self::void::Ty as Void;

@@ -4,19 +4,19 @@ use crate::pds::{Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PipeCarrierHello {
-	pub id: super::Varint,
+	pub id: super::Varu64,
 	pub from_offerer: super::Bool,
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
-	super::varint::serialize(&_0.id, output)?;
+	super::varu64::serialize(&_0.id, output)?;
 	super::bool::serialize(&_0.from_offerer, output)?;
 	Ok(())
 }
 
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	input.expect(2)?;
-	let f_id = super::varint::deserialize(input)?;
+	let f_id = super::varu64::deserialize(input)?;
 	let f_from_offerer = super::bool::deserialize(input)?;
 	Ok(Ty {
 		id: f_id,
@@ -25,7 +25,7 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 }
 
 pub fn size_of(_0: &Ty) -> usize {
-	super::varint::size_of(&_0.id) + super::bool::size_of(&_0.from_offerer)
+	super::varu64::size_of(&_0.id) + super::bool::size_of(&_0.from_offerer)
 }
 
 pub type Ty = PipeCarrierHello;

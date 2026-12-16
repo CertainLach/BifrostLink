@@ -2,7 +2,7 @@
 // deno-fmt-ignore-file
 // deno-lint-ignore-file
 export * as Address from "./Address.ts";
-export * as Address_array_inline_varint from "./Address_array_inline_varint.ts";
+export * as Address_array_inline_varu32 from "./Address_array_inline_varu32.ts";
 export * as CarrierFrame from "./CarrierFrame.ts";
 export * as Header from "./Header.ts";
 export * as Header_request from "./Header_request.ts";
@@ -10,7 +10,7 @@ export * as Header_response from "./Header_response.ts";
 export * as IteratorFrame from "./IteratorFrame.ts";
 export * as PipeAck from "./PipeAck.ts";
 export * as PipeCandidate from "./PipeCandidate.ts";
-export * as PipeCandidate_array_inline_varint from "./PipeCandidate_array_inline_varint.ts";
+export * as PipeCandidate_array_inline_varu32 from "./PipeCandidate_array_inline_varu32.ts";
 export * as PipeCarrierHello from "./PipeCarrierHello.ts";
 export * as PipeData from "./PipeData.ts";
 export * as PipeFrame from "./PipeFrame.ts";
@@ -22,12 +22,14 @@ export * as ThrownError from "./ThrownError.ts";
 export * as addressIndex from "./addressIndex.ts";
 export * as bifrostlink from "./bifrostlink/mod.ts";
 export * as bool from "./bool.ts";
-export * as buffer_inline_varint from "./buffer_inline_varint.ts";
-export * as pstring_varint from "./pstring_varint.ts";
+export * as buffer_inline_varu32 from "./buffer_inline_varu32.ts";
+export * as pstring_varu32 from "./pstring_varu32.ts";
 export * as restBuffer from "./restBuffer.ts";
 export * as u16 from "./u16.ts";
 export * as u32 from "./u32.ts";
 export * as u8 from "./u8.ts";
-export * as varint from "./varint.ts";
-export * as varint_option from "./varint_option.ts";
+export * as varu32 from "./varu32.ts";
+export * as varu32_option from "./varu32_option.ts";
+export * as varu64 from "./varu64.ts";
+export * as varu64_option from "./varu64_option.ts";
 export * as void from "./void.ts";

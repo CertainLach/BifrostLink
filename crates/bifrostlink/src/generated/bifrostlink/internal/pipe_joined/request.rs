@@ -11,7 +11,7 @@ pub struct Request {
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
-	super::super::super::super::buffer_inline_varint::serialize(&_0.token, output)?;
+	super::super::super::super::buffer_inline_varu32::serialize(&_0.token, output)?;
 	super::super::super::super::bool::serialize(&_0.offerer, output)?;
 	super::super::super::super::address::serialize(&_0.peer, output)?;
 	super::super::super::super::pipe_handle_option::serialize(&_0.handle, output)?;
@@ -20,7 +20,7 @@ pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	input.expect(4)?;
-	let f_token = super::super::super::super::buffer_inline_varint::deserialize(input)?;
+	let f_token = super::super::super::super::buffer_inline_varu32::deserialize(input)?;
 	let f_offerer = super::super::super::super::bool::deserialize(input)?;
 	let f_peer = super::super::super::super::address::deserialize(input)?;
 	let f_handle = super::super::super::super::pipe_handle_option::deserialize(input)?;
@@ -33,7 +33,7 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 }
 
 pub fn size_of(_0: &Ty) -> usize {
-	super::super::super::super::buffer_inline_varint::size_of(&_0.token)
+	super::super::super::super::buffer_inline_varu32::size_of(&_0.token)
 		+ super::super::super::super::bool::size_of(&_0.offerer)
 		+ super::super::super::super::address::size_of(&_0.peer)
 		+ super::super::super::super::pipe_handle_option::size_of(&_0.handle)

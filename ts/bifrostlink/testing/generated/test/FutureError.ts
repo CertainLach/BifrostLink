@@ -2,7 +2,7 @@
 // deno-fmt-ignore-file
 // deno-lint-ignore-file
 import { BifrostError } from "../../pds.ts";
-import * as pds$pstring_varint from "../pstring_varint.ts";
+import * as pds$pstring_varu32 from "../pstring_varu32.ts";
 import type { Input, Output } from "../../pds.ts";
 
 export type Ty = {
@@ -10,16 +10,16 @@ export type Ty = {
 };
 
 export function serialize(_0: Ty, output: Output): void {
-	pds$pstring_varint.serialize(_0.detail, output);
+	pds$pstring_varu32.serialize(_0.detail, output);
 }
 
 export function deserialize(input: Input): Ty {
-	const f_detail = pds$pstring_varint.deserialize(input);
+	const f_detail = pds$pstring_varu32.deserialize(input);
 	return { detail: f_detail };
 }
 
 export function size_of(_0: Ty): number {
-	return pds$pstring_varint.size_of(_0.detail);
+	return pds$pstring_varu32.size_of(_0.detail);
 }
 
 export const ERROR_ID = 0x853e8e40;

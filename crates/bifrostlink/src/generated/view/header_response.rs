@@ -4,14 +4,14 @@ use crate::pds::{Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct HeaderResponse<'i> {
-	pub rid: super::super::Varint,
+	pub rid: super::super::Varu64,
 	pub from: super::AddressIndex<'i>,
 	pub to: super::AddressIndex<'i>,
 	pub status: super::ResponseStatus<'i>,
 }
 
 pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
-	super::super::varint::serialize(&_0.rid, output)?;
+	super::super::varu64::serialize(&_0.rid, output)?;
 	super::address_index::serialize(&_0.from, output)?;
 	super::address_index::serialize(&_0.to, output)?;
 	super::response_status::serialize(&_0.status, output)?;
@@ -20,7 +20,7 @@ pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 
 pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 	input.expect(2)?;
-	let f_rid = super::super::varint::deserialize(input)?;
+	let f_rid = super::super::varu64::deserialize(input)?;
 	let f_from = super::address_index::deserialize(input)?;
 	let f_to = super::address_index::deserialize(input)?;
 	let f_status = super::response_status::deserialize(input)?;
@@ -33,7 +33,7 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 }
 
 pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
-	super::super::varint::size_of(&_0.rid)
+	super::super::varu64::size_of(&_0.rid)
 		+ super::address_index::size_of(&_0.from)
 		+ super::address_index::size_of(&_0.to)
 		+ super::response_status::size_of(&_0.status)

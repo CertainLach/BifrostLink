@@ -4,29 +4,29 @@ use crate::pds::{Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PipeAck {
-	pub offset: super::Varint,
-	pub limit: super::Varint,
+	pub offset: super::Varu64,
+	pub limit: super::Varu64,
 	pub fin: super::Bool,
-	pub probe: Option<super::Varint>,
-	pub delay: super::Varint,
+	pub probe: Option<super::Varu64>,
+	pub delay: super::Varu32,
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
-	super::varint::serialize(&_0.offset, output)?;
-	super::varint::serialize(&_0.limit, output)?;
+	super::varu64::serialize(&_0.offset, output)?;
+	super::varu64::serialize(&_0.limit, output)?;
 	super::bool::serialize(&_0.fin, output)?;
-	super::varint_option::serialize(&_0.probe, output)?;
-	super::varint::serialize(&_0.delay, output)?;
+	super::varu64_option::serialize(&_0.probe, output)?;
+	super::varu32::serialize(&_0.delay, output)?;
 	Ok(())
 }
 
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	input.expect(5)?;
-	let f_offset = super::varint::deserialize(input)?;
-	let f_limit = super::varint::deserialize(input)?;
+	let f_offset = super::varu64::deserialize(input)?;
+	let f_limit = super::varu64::deserialize(input)?;
 	let f_fin = super::bool::deserialize(input)?;
-	let f_probe = super::varint_option::deserialize(input)?;
-	let f_delay = super::varint::deserialize(input)?;
+	let f_probe = super::varu64_option::deserialize(input)?;
+	let f_delay = super::varu32::deserialize(input)?;
 	Ok(Ty {
 		offset: f_offset,
 		limit: f_limit,
@@ -37,11 +37,11 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 }
 
 pub fn size_of(_0: &Ty) -> usize {
-	super::varint::size_of(&_0.offset)
-		+ super::varint::size_of(&_0.limit)
+	super::varu64::size_of(&_0.offset)
+		+ super::varu64::size_of(&_0.limit)
 		+ super::bool::size_of(&_0.fin)
-		+ super::varint_option::size_of(&_0.probe)
-		+ super::varint::size_of(&_0.delay)
+		+ super::varu64_option::size_of(&_0.probe)
+		+ super::varu32::size_of(&_0.delay)
 }
 
 pub type Ty = PipeAck;

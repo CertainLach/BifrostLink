@@ -4,17 +4,19 @@
 import * as pds$addressIndex from "./addressIndex.ts";
 import * as pds$restBuffer from "./restBuffer.ts";
 import * as pds$u32 from "./u32.ts";
-import * as pds$varint from "./varint.ts";
-import * as pds$varint_option from "./varint_option.ts";
+import * as pds$varu32 from "./varu32.ts";
+import * as pds$varu32_option from "./varu32_option.ts";
+import type * as pds$varu64 from "./varu64.ts";
+import * as pds$varu64_option from "./varu64_option.ts";
 import type { Input, Output } from "../pds.ts";
 
 export type Ty = {
 	sender: pds$addressIndex.Ty;
 	receiver: pds$addressIndex.Ty;
 	service: pds$u32.Ty;
-	method: pds$varint.Ty;
-	rid: pds$varint.Ty | null;
-	stream_credits: pds$varint.Ty | null;
+	method: pds$varu32.Ty;
+	rid: pds$varu64.Ty | null;
+	stream_credits: pds$varu32.Ty | null;
 	body: pds$restBuffer.Ty;
 };
 
@@ -22,9 +24,9 @@ export function serialize(_0: Ty, output: Output): void {
 	pds$addressIndex.serialize(_0.sender, output);
 	pds$addressIndex.serialize(_0.receiver, output);
 	pds$u32.serialize(_0.service, output);
-	pds$varint.serialize(_0.method, output);
-	pds$varint_option.serialize(_0.rid, output);
-	pds$varint_option.serialize(_0.stream_credits, output);
+	pds$varu32.serialize(_0.method, output);
+	pds$varu64_option.serialize(_0.rid, output);
+	pds$varu32_option.serialize(_0.stream_credits, output);
 	pds$restBuffer.serialize(_0.body, output);
 }
 
@@ -32,9 +34,9 @@ export function deserialize(input: Input): Ty {
 	const f_sender = pds$addressIndex.deserialize(input);
 	const f_receiver = pds$addressIndex.deserialize(input);
 	const f_service = pds$u32.deserialize(input);
-	const f_method = pds$varint.deserialize(input);
-	const f_rid = pds$varint_option.deserialize(input);
-	const f_stream_credits = pds$varint_option.deserialize(input);
+	const f_method = pds$varu32.deserialize(input);
+	const f_rid = pds$varu64_option.deserialize(input);
+	const f_stream_credits = pds$varu32_option.deserialize(input);
 	const f_body = pds$restBuffer.deserialize(input);
 	return {
 		sender: f_sender,
@@ -50,7 +52,7 @@ export function deserialize(input: Input): Ty {
 export function size_of(_0: Ty): number {
 	return pds$addressIndex.size_of(_0.sender) +
 		pds$addressIndex.size_of(_0.receiver) + pds$u32.size_of(_0.service) +
-		pds$varint.size_of(_0.method) + pds$varint_option.size_of(_0.rid) +
-		pds$varint_option.size_of(_0.stream_credits) +
+		pds$varu32.size_of(_0.method) + pds$varu64_option.size_of(_0.rid) +
+		pds$varu32_option.size_of(_0.stream_credits) +
 		pds$restBuffer.size_of(_0.body);
 }

@@ -3,25 +3,25 @@
 // deno-lint-ignore-file
 import * as pds$ResponseStatus from "./ResponseStatus.ts";
 import * as pds$addressIndex from "./addressIndex.ts";
-import * as pds$varint from "./varint.ts";
+import * as pds$varu64 from "./varu64.ts";
 import type { Input, Output } from "../pds.ts";
 
 export type Ty = {
-	rid: pds$varint.Ty;
+	rid: pds$varu64.Ty;
 	from: pds$addressIndex.Ty;
 	to: pds$addressIndex.Ty;
 	status: pds$ResponseStatus.Ty;
 };
 
 export function serialize(_0: Ty, output: Output): void {
-	pds$varint.serialize(_0.rid, output);
+	pds$varu64.serialize(_0.rid, output);
 	pds$addressIndex.serialize(_0.from, output);
 	pds$addressIndex.serialize(_0.to, output);
 	pds$ResponseStatus.serialize(_0.status, output);
 }
 
 export function deserialize(input: Input): Ty {
-	const f_rid = pds$varint.deserialize(input);
+	const f_rid = pds$varu64.deserialize(input);
 	const f_from = pds$addressIndex.deserialize(input);
 	const f_to = pds$addressIndex.deserialize(input);
 	const f_status = pds$ResponseStatus.deserialize(input);
@@ -29,6 +29,6 @@ export function deserialize(input: Input): Ty {
 }
 
 export function size_of(_0: Ty): number {
-	return pds$varint.size_of(_0.rid) + pds$addressIndex.size_of(_0.from) +
+	return pds$varu64.size_of(_0.rid) + pds$addressIndex.size_of(_0.from) +
 		pds$addressIndex.size_of(_0.to) + pds$ResponseStatus.size_of(_0.status);
 }

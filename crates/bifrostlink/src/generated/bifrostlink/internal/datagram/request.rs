@@ -4,19 +4,19 @@ use crate::pds::{Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Request {
-	pub channel: super::super::super::super::Varint,
+	pub channel: super::super::super::super::Varu64,
 	pub payload: super::super::super::super::RestBuffer,
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
-	super::super::super::super::varint::serialize(&_0.channel, output)?;
+	super::super::super::super::varu64::serialize(&_0.channel, output)?;
 	super::super::super::super::rest_buffer::serialize(&_0.payload, output)?;
 	Ok(())
 }
 
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	input.expect(1)?;
-	let f_channel = super::super::super::super::varint::deserialize(input)?;
+	let f_channel = super::super::super::super::varu64::deserialize(input)?;
 	let f_payload = super::super::super::super::rest_buffer::deserialize(input)?;
 	Ok(Ty {
 		channel: f_channel,
@@ -25,7 +25,7 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 }
 
 pub fn size_of(_0: &Ty) -> usize {
-	super::super::super::super::varint::size_of(&_0.channel)
+	super::super::super::super::varu64::size_of(&_0.channel)
 		+ super::super::super::super::rest_buffer::size_of(&_0.payload)
 }
 

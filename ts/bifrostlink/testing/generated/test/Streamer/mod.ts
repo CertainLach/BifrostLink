@@ -2,7 +2,9 @@
 // deno-fmt-ignore-file
 // deno-lint-ignore-file
 export * as echo_stream from "./echo_stream/mod.ts";
+export * as labeled_stream from "./labeled_stream/mod.ts";
 export * as range from "./range/mod.ts";
 export * as reject_early from "./reject_early/mod.ts";
+export * as stream_of_streams from "./stream_of_streams/mod.ts";
 export * as sum from "./sum/mod.ts";
 export * from "./service.ts";

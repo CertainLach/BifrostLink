@@ -2,25 +2,25 @@
 // deno-fmt-ignore-file
 // deno-lint-ignore-file
 import * as pds$pipe from "../../../pipe.ts";
-import * as pds$varint from "../../../varint.ts";
+import * as pds$varu64 from "../../../varu64.ts";
 import type { Input, Output, Pipe } from "../../../../pds.ts";
 
 export type Ty = {
 	io: Pipe;
-	len: pds$varint.Ty;
+	len: pds$varu64.Ty;
 };
 
 export function serialize(_0: Ty, output: Output): void {
 	pds$pipe.serialize(_0.io, output);
-	pds$varint.serialize(_0.len, output);
+	pds$varu64.serialize(_0.len, output);
 }
 
 export function deserialize(input: Input): Ty {
 	const f_io = pds$pipe.deserialize(input);
-	const f_len = pds$varint.deserialize(input);
+	const f_len = pds$varu64.deserialize(input);
 	return { io: f_io, len: f_len };
 }
 
 export function size_of(_0: Ty): number {
-	return pds$pipe.size_of(_0.io) + pds$varint.size_of(_0.len);
+	return pds$pipe.size_of(_0.io) + pds$varu64.size_of(_0.len);
 }

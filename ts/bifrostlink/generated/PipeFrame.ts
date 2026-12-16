@@ -3,18 +3,18 @@
 // deno-lint-ignore-file
 import * as pds$PipeAck from "./PipeAck.ts";
 import * as pds$PipeData from "./PipeData.ts";
-import * as pds$pstring_varint from "./pstring_varint.ts";
+import * as pds$pstring_varu32 from "./pstring_varu32.ts";
 import * as pds$u8 from "./u8.ts";
-import * as pds$varint from "./varint.ts";
+import * as pds$varu64 from "./varu64.ts";
 import { type Input, type Output, PdsError } from "../pds.ts";
 
 export type Ty =
 	| { kind: "data"; value: pds$PipeData.Ty }
-	| { kind: "probe"; value: pds$varint.Ty }
+	| { kind: "probe"; value: pds$varu64.Ty }
 	| { kind: "ack"; value: pds$PipeAck.Ty }
 	| { kind: "stop" }
 	| { kind: "reset"; value: string }
-	| { kind: "blocked"; value: pds$varint.Ty };
+	| { kind: "blocked"; value: pds$varu64.Ty };
 
 export function serialize(_0: Ty, output: Output): void {
 	pds$u8.serialize(virtual_tag(_0), output);
@@ -23,7 +23,7 @@ export function serialize(_0: Ty, output: Output): void {
 			pds$PipeData.serialize(_0.value, output);
 			return;
 		case "probe":
-			pds$varint.serialize(_0.value, output);
+			pds$varu64.serialize(_0.value, output);
 			return;
 		case "ack":
 			pds$PipeAck.serialize(_0.value, output);
@@ -31,10 +31,10 @@ export function serialize(_0: Ty, output: Output): void {
 		case "stop":
 			return;
 		case "reset":
-			pds$pstring_varint.serialize(_0.value, output);
+			pds$pstring_varu32.serialize(_0.value, output);
 			return;
 		case "blocked":
-			pds$varint.serialize(_0.value, output);
+			pds$varu64.serialize(_0.value, output);
 			return;
 	}
 }
@@ -45,7 +45,7 @@ export function deserialize(input: Input): Ty {
 		return { kind: "data", value: pds$PipeData.deserialize(input) };
 	}
 	if (__tag === 1) {
-		return { kind: "probe", value: pds$varint.deserialize(input) };
+		return { kind: "probe", value: pds$varu64.deserialize(input) };
 	}
 	if (__tag === 2) {
 		return { kind: "ack", value: pds$PipeAck.deserialize(input) };
@@ -54,10 +54,10 @@ export function deserialize(input: Input): Ty {
 		return { kind: "stop" };
 	}
 	if (__tag === 4) {
-		return { kind: "reset", value: pds$pstring_varint.deserialize(input) };
+		return { kind: "reset", value: pds$pstring_varu32.deserialize(input) };
 	}
 	if (__tag === 5) {
-		return { kind: "blocked", value: pds$varint.deserialize(input) };
+		return { kind: "blocked", value: pds$varu64.deserialize(input) };
 	}
 	throw new PdsError("InvalidValue", "no union arm matches the tag");
 }
@@ -67,16 +67,16 @@ export function size_of(_0: Ty): number {
 		case "data":
 			return pds$u8.size_of(virtual_tag(_0)) + pds$PipeData.size_of(_0.value);
 		case "probe":
-			return pds$u8.size_of(virtual_tag(_0)) + pds$varint.size_of(_0.value);
+			return pds$u8.size_of(virtual_tag(_0)) + pds$varu64.size_of(_0.value);
 		case "ack":
 			return pds$u8.size_of(virtual_tag(_0)) + pds$PipeAck.size_of(_0.value);
 		case "stop":
 			return pds$u8.size_of(virtual_tag(_0));
 		case "reset":
 			return pds$u8.size_of(virtual_tag(_0)) +
-				pds$pstring_varint.size_of(_0.value);
+				pds$pstring_varu32.size_of(_0.value);
 		case "blocked":
-			return pds$u8.size_of(virtual_tag(_0)) + pds$varint.size_of(_0.value);
+			return pds$u8.size_of(virtual_tag(_0)) + pds$varu64.size_of(_0.value);
 	}
 }
 

@@ -9,14 +9,14 @@ pub struct Request {
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
-	super::super::super::super::buffer_inline_varint::serialize(&_0.token, output)?;
+	super::super::super::super::buffer_inline_varu32::serialize(&_0.token, output)?;
 	super::super::super::super::pipe_handle::serialize(&_0.handle, output)?;
 	Ok(())
 }
 
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	input.expect(4)?;
-	let f_token = super::super::super::super::buffer_inline_varint::deserialize(input)?;
+	let f_token = super::super::super::super::buffer_inline_varu32::deserialize(input)?;
 	let f_handle = super::super::super::super::pipe_handle::deserialize(input)?;
 	Ok(Ty {
 		token: f_token,
@@ -25,7 +25,7 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 }
 
 pub fn size_of(_0: &Ty) -> usize {
-	super::super::super::super::buffer_inline_varint::size_of(&_0.token)
+	super::super::super::super::buffer_inline_varu32::size_of(&_0.token)
 		+ super::super::super::super::pipe_handle::size_of(&_0.handle)
 }
 

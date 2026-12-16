@@ -2,31 +2,31 @@
 // deno-fmt-ignore-file
 // deno-lint-ignore-file
 import type * as pds$PipeCandidate from "./PipeCandidate.ts";
-import * as pds$PipeCandidate_array_inline_varint from "./PipeCandidate_array_inline_varint.ts";
-import * as pds$pstring_varint from "./pstring_varint.ts";
-import * as pds$varint from "./varint.ts";
+import * as pds$PipeCandidate_array_inline_varu32 from "./PipeCandidate_array_inline_varu32.ts";
+import * as pds$pstring_varu32 from "./pstring_varu32.ts";
+import * as pds$varu64 from "./varu64.ts";
 import type { Input, Output } from "../pds.ts";
 
 export type Ty = {
-	id: pds$varint.Ty;
+	id: pds$varu64.Ty;
 	hint: string;
 	candidates: Array<pds$PipeCandidate.Ty>;
 };
 
 export function serialize(_0: Ty, output: Output): void {
-	pds$varint.serialize(_0.id, output);
-	pds$pstring_varint.serialize(_0.hint, output);
-	pds$PipeCandidate_array_inline_varint.serialize(_0.candidates, output);
+	pds$varu64.serialize(_0.id, output);
+	pds$pstring_varu32.serialize(_0.hint, output);
+	pds$PipeCandidate_array_inline_varu32.serialize(_0.candidates, output);
 }
 
 export function deserialize(input: Input): Ty {
-	const f_id = pds$varint.deserialize(input);
-	const f_hint = pds$pstring_varint.deserialize(input);
-	const f_candidates = pds$PipeCandidate_array_inline_varint.deserialize(input);
+	const f_id = pds$varu64.deserialize(input);
+	const f_hint = pds$pstring_varu32.deserialize(input);
+	const f_candidates = pds$PipeCandidate_array_inline_varu32.deserialize(input);
 	return { id: f_id, hint: f_hint, candidates: f_candidates };
 }
 
 export function size_of(_0: Ty): number {
-	return pds$varint.size_of(_0.id) + pds$pstring_varint.size_of(_0.hint) +
-		pds$PipeCandidate_array_inline_varint.size_of(_0.candidates);
+	return pds$varu64.size_of(_0.id) + pds$pstring_varu32.size_of(_0.hint) +
+		pds$PipeCandidate_array_inline_varu32.size_of(_0.candidates);
 }

@@ -9,15 +9,15 @@ pub struct PipeCandidate {
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
-	super::pstring_varint::serialize(&_0.provider, output)?;
-	super::buffer_inline_varint::serialize(&_0.ticket, output)?;
+	super::pstring_varu32::serialize(&_0.provider, output)?;
+	super::buffer_inline_varu32::serialize(&_0.ticket, output)?;
 	Ok(())
 }
 
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	input.expect(2)?;
-	let f_provider = super::pstring_varint::deserialize(input)?;
-	let f_ticket = super::buffer_inline_varint::deserialize(input)?;
+	let f_provider = super::pstring_varu32::deserialize(input)?;
+	let f_ticket = super::buffer_inline_varu32::deserialize(input)?;
 	Ok(Ty {
 		provider: f_provider,
 		ticket: f_ticket,
@@ -25,7 +25,7 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 }
 
 pub fn size_of(_0: &Ty) -> usize {
-	super::pstring_varint::size_of(&_0.provider) + super::buffer_inline_varint::size_of(&_0.ticket)
+	super::pstring_varu32::size_of(&_0.provider) + super::buffer_inline_varu32::size_of(&_0.ticket)
 }
 
 pub type Ty = PipeCandidate;

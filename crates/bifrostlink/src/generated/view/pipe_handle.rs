@@ -4,23 +4,23 @@ use crate::pds::{Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PipeHandle<'i> {
-	pub id: super::super::Varint,
-	pub hint: super::PstringVarint<'i>,
-	pub candidates: super::PipeCandidateArrayInlineVarint<'i>,
+	pub id: super::super::Varu64,
+	pub hint: super::PstringVaru32<'i>,
+	pub candidates: super::PipeCandidateArrayInlineVaru32<'i>,
 }
 
 pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
-	super::super::varint::serialize(&_0.id, output)?;
-	super::pstring_varint::serialize(&_0.hint, output)?;
-	super::pipe_candidate_array_inline_varint::serialize(&_0.candidates, output)?;
+	super::super::varu64::serialize(&_0.id, output)?;
+	super::pstring_varu32::serialize(&_0.hint, output)?;
+	super::pipe_candidate_array_inline_varu32::serialize(&_0.candidates, output)?;
 	Ok(())
 }
 
 pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 	input.expect(3)?;
-	let f_id = super::super::varint::deserialize(input)?;
-	let f_hint = super::pstring_varint::deserialize(input)?;
-	let f_candidates = super::pipe_candidate_array_inline_varint::deserialize(input)?;
+	let f_id = super::super::varu64::deserialize(input)?;
+	let f_hint = super::pstring_varu32::deserialize(input)?;
+	let f_candidates = super::pipe_candidate_array_inline_varu32::deserialize(input)?;
 	Ok(Ty {
 		id: f_id,
 		hint: f_hint,
@@ -29,16 +29,16 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 }
 
 pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
-	super::super::varint::size_of(&_0.id)
-		+ super::pstring_varint::size_of(&_0.hint)
-		+ super::pipe_candidate_array_inline_varint::size_of(&_0.candidates)
+	super::super::varu64::size_of(&_0.id)
+		+ super::pstring_varu32::size_of(&_0.hint)
+		+ super::pipe_candidate_array_inline_varu32::size_of(&_0.candidates)
 }
 
 pub fn view<'i>(_0: &'i super::super::PipeHandle) -> Ty<'i> {
 	Ty {
 		id: ::core::clone::Clone::clone(&_0.id),
-		hint: super::pstring_varint::view(&_0.hint),
-		candidates: super::pipe_candidate_array_inline_varint::view(&_0.candidates),
+		hint: super::pstring_varu32::view(&_0.hint),
+		candidates: super::pipe_candidate_array_inline_varu32::view(&_0.candidates),
 	}
 }
 

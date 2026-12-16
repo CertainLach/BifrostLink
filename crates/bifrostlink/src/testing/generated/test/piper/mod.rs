@@ -116,13 +116,13 @@ impl Error {
 }
 
 pub mod method {
-	pub const ECHO: u64 = 1;
-	pub const IGNORE: u64 = 2;
-	pub const HOLD: u64 = 3;
-	pub const SPAWN: u64 = 4;
-	pub const OFFER: u64 = 5;
-	pub const DRAIN: u64 = 6;
-	pub const SEND: u64 = 7;
+	pub const ECHO: u32 = 1;
+	pub const IGNORE: u32 = 2;
+	pub const HOLD: u32 = 3;
+	pub const SPAWN: u32 = 4;
+	pub const OFFER: u32 = 5;
+	pub const DRAIN: u32 = 6;
+	pub const SEND: u32 = 7;
 }
 
 pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
@@ -171,7 +171,7 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 		&self,
 		from: C::Address,
 		io: ::bifrostlink::Pipe,
-		len: super::super::Varint,
+		len: super::super::Varu64,
 	) -> impl ::core::future::Future<
 		Output = ::core::result::Result<self::send::Response, self::send::Error>,
 	> + Send;
@@ -449,7 +449,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 	pub async fn send(
 		&self,
 		io: ::bifrostlink::Pipe,
-		len: super::super::Varint,
+		len: super::super::Varu64,
 	) -> ::core::result::Result<self::send::Response, self::send::Error> {
 		let __request = self::send::Request { io, len };
 		self.remote

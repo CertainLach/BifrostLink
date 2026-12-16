@@ -2,24 +2,24 @@
 // deno-fmt-ignore-file
 // deno-lint-ignore-file
 import { BifrostError } from "../../pds.ts";
-import * as pds$varint from "../varint.ts";
+import * as pds$varu64 from "../varu64.ts";
 import type { Input, Output } from "../../pds.ts";
 
 export type Ty = {
-	key: pds$varint.Ty;
+	key: pds$varu64.Ty;
 };
 
 export function serialize(_0: Ty, output: Output): void {
-	pds$varint.serialize(_0.key, output);
+	pds$varu64.serialize(_0.key, output);
 }
 
 export function deserialize(input: Input): Ty {
-	const f_key = pds$varint.deserialize(input);
+	const f_key = pds$varu64.deserialize(input);
 	return { key: f_key };
 }
 
 export function size_of(_0: Ty): number {
-	return pds$varint.size_of(_0.key);
+	return pds$varu64.size_of(_0.key);
 }
 
 export const ERROR_ID = 0xd12e4321;

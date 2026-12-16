@@ -7,9 +7,9 @@ pub struct HeaderRequest {
 	pub sender: super::AddressIndex,
 	pub receiver: super::AddressIndex,
 	pub service: super::U32,
-	pub method: super::Varint,
-	pub rid: Option<super::Varint>,
-	pub stream_credits: Option<super::Varint>,
+	pub method: super::Varu32,
+	pub rid: Option<super::Varu64>,
+	pub stream_credits: Option<super::Varu32>,
 	pub body: super::RestBuffer,
 }
 
@@ -17,9 +17,9 @@ pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 	super::address_index::serialize(&_0.sender, output)?;
 	super::address_index::serialize(&_0.receiver, output)?;
 	super::u32::serialize(&_0.service, output)?;
-	super::varint::serialize(&_0.method, output)?;
-	super::varint_option::serialize(&_0.rid, output)?;
-	super::varint_option::serialize(&_0.stream_credits, output)?;
+	super::varu32::serialize(&_0.method, output)?;
+	super::varu64_option::serialize(&_0.rid, output)?;
+	super::varu32_option::serialize(&_0.stream_credits, output)?;
 	super::rest_buffer::serialize(&_0.body, output)?;
 	Ok(())
 }
@@ -29,9 +29,9 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	let f_sender = super::address_index::deserialize(input)?;
 	let f_receiver = super::address_index::deserialize(input)?;
 	let f_service = super::u32::deserialize(input)?;
-	let f_method = super::varint::deserialize(input)?;
-	let f_rid = super::varint_option::deserialize(input)?;
-	let f_stream_credits = super::varint_option::deserialize(input)?;
+	let f_method = super::varu32::deserialize(input)?;
+	let f_rid = super::varu64_option::deserialize(input)?;
+	let f_stream_credits = super::varu32_option::deserialize(input)?;
 	let f_body = super::rest_buffer::deserialize(input)?;
 	Ok(Ty {
 		sender: f_sender,
@@ -48,9 +48,9 @@ pub fn size_of(_0: &Ty) -> usize {
 	super::address_index::size_of(&_0.sender)
 		+ super::address_index::size_of(&_0.receiver)
 		+ super::u32::size_of(&_0.service)
-		+ super::varint::size_of(&_0.method)
-		+ super::varint_option::size_of(&_0.rid)
-		+ super::varint_option::size_of(&_0.stream_credits)
+		+ super::varu32::size_of(&_0.method)
+		+ super::varu64_option::size_of(&_0.rid)
+		+ super::varu32_option::size_of(&_0.stream_credits)
 		+ super::rest_buffer::size_of(&_0.body)
 }
 

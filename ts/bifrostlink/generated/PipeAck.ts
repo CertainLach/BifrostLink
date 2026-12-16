@@ -2,32 +2,33 @@
 // deno-fmt-ignore-file
 // deno-lint-ignore-file
 import * as pds$bool from "./bool.ts";
-import * as pds$varint from "./varint.ts";
-import * as pds$varint_option from "./varint_option.ts";
+import * as pds$varu32 from "./varu32.ts";
+import * as pds$varu64 from "./varu64.ts";
+import * as pds$varu64_option from "./varu64_option.ts";
 import type { Input, Output } from "../pds.ts";
 
 export type Ty = {
-	offset: pds$varint.Ty;
-	limit: pds$varint.Ty;
+	offset: pds$varu64.Ty;
+	limit: pds$varu64.Ty;
 	fin: pds$bool.Ty;
-	probe: pds$varint.Ty | null;
-	delay: pds$varint.Ty;
+	probe: pds$varu64.Ty | null;
+	delay: pds$varu32.Ty;
 };
 
 export function serialize(_0: Ty, output: Output): void {
-	pds$varint.serialize(_0.offset, output);
-	pds$varint.serialize(_0.limit, output);
+	pds$varu64.serialize(_0.offset, output);
+	pds$varu64.serialize(_0.limit, output);
 	pds$bool.serialize(_0.fin, output);
-	pds$varint_option.serialize(_0.probe, output);
-	pds$varint.serialize(_0.delay, output);
+	pds$varu64_option.serialize(_0.probe, output);
+	pds$varu32.serialize(_0.delay, output);
 }
 
 export function deserialize(input: Input): Ty {
-	const f_offset = pds$varint.deserialize(input);
-	const f_limit = pds$varint.deserialize(input);
+	const f_offset = pds$varu64.deserialize(input);
+	const f_limit = pds$varu64.deserialize(input);
 	const f_fin = pds$bool.deserialize(input);
-	const f_probe = pds$varint_option.deserialize(input);
-	const f_delay = pds$varint.deserialize(input);
+	const f_probe = pds$varu64_option.deserialize(input);
+	const f_delay = pds$varu32.deserialize(input);
 	return {
 		offset: f_offset,
 		limit: f_limit,
@@ -38,7 +39,7 @@ export function deserialize(input: Input): Ty {
 }
 
 export function size_of(_0: Ty): number {
-	return pds$varint.size_of(_0.offset) + pds$varint.size_of(_0.limit) +
-		pds$bool.size_of(_0.fin) + pds$varint_option.size_of(_0.probe) +
-		pds$varint.size_of(_0.delay);
+	return pds$varu64.size_of(_0.offset) + pds$varu64.size_of(_0.limit) +
+		pds$bool.size_of(_0.fin) + pds$varu64_option.size_of(_0.probe) +
+		pds$varu32.size_of(_0.delay);
 }

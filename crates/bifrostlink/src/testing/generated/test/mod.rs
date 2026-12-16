@@ -5,6 +5,7 @@ pub mod errors;
 pub mod future_error;
 pub mod giver;
 pub mod io_failed;
+pub mod labeled_stream;
 pub mod not_found;
 pub mod pinger;
 pub mod piper;
@@ -15,6 +16,7 @@ pub mod taker;
 pub use self::denied::Denied;
 pub use self::future_error::FutureError;
 pub use self::io_failed::IoFailed;
+pub use self::labeled_stream::LabeledStream;
 pub use self::not_found::NotFound;
 pub use self::stdio::Stdio;
 

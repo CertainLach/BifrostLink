@@ -4,21 +4,21 @@ use crate::pds::{Input, Output, Result};
 
 #[derive(Debug)]
 pub struct Request {
-	pub values: ::bifrostlink::InputStream<super::super::super::super::Varint>,
+	pub values: ::bifrostlink::InputStream<super::super::super::super::Varu64>,
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
-	super::super::super::super::varint_iterator::serialize(&_0.values, output)?;
+	super::super::super::super::varu64_iterator::serialize(&_0.values, output)?;
 	Ok(())
 }
 
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
-	let f_values = super::super::super::super::varint_iterator::deserialize(input)?;
+	let f_values = super::super::super::super::varu64_iterator::deserialize(input)?;
 	Ok(Ty { values: f_values })
 }
 
 pub fn size_of(_0: &Ty) -> usize {
-	super::super::super::super::varint_iterator::size_of(&_0.values)
+	super::super::super::super::varu64_iterator::size_of(&_0.values)
 }
 
 pub type Ty = Request;

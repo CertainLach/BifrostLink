@@ -4,20 +4,20 @@ use crate::pds::{Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Request {
-	pub count: super::super::super::super::Varint,
-	pub fail_at: Option<super::super::super::super::Varint>,
+	pub count: super::super::super::super::Varu64,
+	pub fail_at: Option<super::super::super::super::Varu64>,
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
-	super::super::super::super::varint::serialize(&_0.count, output)?;
-	super::super::super::super::varint_option::serialize(&_0.fail_at, output)?;
+	super::super::super::super::varu64::serialize(&_0.count, output)?;
+	super::super::super::super::varu64_option::serialize(&_0.fail_at, output)?;
 	Ok(())
 }
 
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	input.expect(2)?;
-	let f_count = super::super::super::super::varint::deserialize(input)?;
-	let f_fail_at = super::super::super::super::varint_option::deserialize(input)?;
+	let f_count = super::super::super::super::varu64::deserialize(input)?;
+	let f_fail_at = super::super::super::super::varu64_option::deserialize(input)?;
 	Ok(Ty {
 		count: f_count,
 		fail_at: f_fail_at,
@@ -25,8 +25,8 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 }
 
 pub fn size_of(_0: &Ty) -> usize {
-	super::super::super::super::varint::size_of(&_0.count)
-		+ super::super::super::super::varint_option::size_of(&_0.fail_at)
+	super::super::super::super::varu64::size_of(&_0.count)
+		+ super::super::super::super::varu64_option::size_of(&_0.fail_at)
 }
 
 pub type Ty = Request;

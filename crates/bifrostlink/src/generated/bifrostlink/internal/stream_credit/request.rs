@@ -4,20 +4,20 @@ use crate::pds::{Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Request {
-	pub rid: super::super::super::super::Varint,
-	pub credits: super::super::super::super::Varint,
+	pub rid: super::super::super::super::Varu64,
+	pub credits: super::super::super::super::Varu32,
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
-	super::super::super::super::varint::serialize(&_0.rid, output)?;
-	super::super::super::super::varint::serialize(&_0.credits, output)?;
+	super::super::super::super::varu64::serialize(&_0.rid, output)?;
+	super::super::super::super::varu32::serialize(&_0.credits, output)?;
 	Ok(())
 }
 
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	input.expect(2)?;
-	let f_rid = super::super::super::super::varint::deserialize(input)?;
-	let f_credits = super::super::super::super::varint::deserialize(input)?;
+	let f_rid = super::super::super::super::varu64::deserialize(input)?;
+	let f_credits = super::super::super::super::varu32::deserialize(input)?;
 	Ok(Ty {
 		rid: f_rid,
 		credits: f_credits,
@@ -25,8 +25,8 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 }
 
 pub fn size_of(_0: &Ty) -> usize {
-	super::super::super::super::varint::size_of(&_0.rid)
-		+ super::super::super::super::varint::size_of(&_0.credits)
+	super::super::super::super::varu64::size_of(&_0.rid)
+		+ super::super::super::super::varu32::size_of(&_0.credits)
 }
 
 pub type Ty = Request;

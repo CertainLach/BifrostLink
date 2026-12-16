@@ -12,8 +12,8 @@ pub struct ThrownError {
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 	super::u32::serialize(&_0.id, output)?;
-	super::pstring_varint::serialize(&_0.name, output)?;
-	super::pstring_varint::serialize(&_0.message, output)?;
+	super::pstring_varu32::serialize(&_0.name, output)?;
+	super::pstring_varu32::serialize(&_0.message, output)?;
 	super::rest_buffer::serialize(&_0.body, output)?;
 	Ok(())
 }
@@ -21,8 +21,8 @@ pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	input.expect(6)?;
 	let f_id = super::u32::deserialize(input)?;
-	let f_name = super::pstring_varint::deserialize(input)?;
-	let f_message = super::pstring_varint::deserialize(input)?;
+	let f_name = super::pstring_varu32::deserialize(input)?;
+	let f_message = super::pstring_varu32::deserialize(input)?;
 	let f_body = super::rest_buffer::deserialize(input)?;
 	Ok(Ty {
 		id: f_id,
@@ -34,8 +34,8 @@ pub fn deserialize(input: &mut Input) -> Result<Ty> {
 
 pub fn size_of(_0: &Ty) -> usize {
 	super::u32::size_of(&_0.id)
-		+ super::pstring_varint::size_of(&_0.name)
-		+ super::pstring_varint::size_of(&_0.message)
+		+ super::pstring_varu32::size_of(&_0.name)
+		+ super::pstring_varu32::size_of(&_0.message)
 		+ super::rest_buffer::size_of(&_0.body)
 }
 

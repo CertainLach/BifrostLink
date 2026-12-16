@@ -16,8 +16,8 @@ export const ERROR_ENCODERS = pds$protocol$error.ERROR_ENCODERS;
 export const isError = pds$protocol$error.isError;
 
 export const method = {
-	ping: 1n,
-	seen: 2n,
+	ping: 1,
+	seen: 2,
 } as const;
 
 export interface Server<A> {

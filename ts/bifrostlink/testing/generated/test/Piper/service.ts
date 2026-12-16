@@ -39,13 +39,13 @@ export function isError(e: unknown): e is Error {
 }
 
 export const method = {
-	echo: 1n,
-	ignore: 2n,
-	hold: 3n,
-	spawn: 4n,
-	offer: 5n,
-	drain: 6n,
-	send: 7n,
+	echo: 1,
+	ignore: 2,
+	hold: 3,
+	spawn: 4,
+	offer: 5,
+	drain: 6,
+	send: 7,
 } as const;
 
 export interface Server<A> {

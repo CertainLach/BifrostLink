@@ -5,22 +5,22 @@ use crate::pds::{Input, Output, Result};
 #[derive(Debug, Clone, PartialEq)]
 pub struct Request<'i> {
 	pub index: super::super::super::super::super::U16,
-	pub rtt: super::super::super::super::super::Varint,
-	pub path: super::super::super::super::AddressArrayInlineVarint<'i>,
+	pub rtt: super::super::super::super::super::Varu32,
+	pub path: super::super::super::super::AddressArrayInlineVaru32<'i>,
 }
 
 pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 	super::super::super::super::super::u16::serialize(&_0.index, output)?;
-	super::super::super::super::super::varint::serialize(&_0.rtt, output)?;
-	super::super::super::super::address_array_inline_varint::serialize(&_0.path, output)?;
+	super::super::super::super::super::varu32::serialize(&_0.rtt, output)?;
+	super::super::super::super::address_array_inline_varu32::serialize(&_0.path, output)?;
 	Ok(())
 }
 
 pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 	input.expect(4)?;
 	let f_index = super::super::super::super::super::u16::deserialize(input)?;
-	let f_rtt = super::super::super::super::super::varint::deserialize(input)?;
-	let f_path = super::super::super::super::address_array_inline_varint::deserialize(input)?;
+	let f_rtt = super::super::super::super::super::varu32::deserialize(input)?;
+	let f_path = super::super::super::super::address_array_inline_varu32::deserialize(input)?;
 	Ok(Ty {
 		index: f_index,
 		rtt: f_rtt,
@@ -30,15 +30,15 @@ pub fn deserialize<'i>(input: &mut Input<'i>) -> Result<Ty<'i>> {
 
 pub fn size_of<'i>(_0: &Ty<'i>) -> usize {
 	super::super::super::super::super::u16::size_of(&_0.index)
-		+ super::super::super::super::super::varint::size_of(&_0.rtt)
-		+ super::super::super::super::address_array_inline_varint::size_of(&_0.path)
+		+ super::super::super::super::super::varu32::size_of(&_0.rtt)
+		+ super::super::super::super::address_array_inline_varu32::size_of(&_0.path)
 }
 
 pub fn view<'i>(_0: &'i super::super::super::super::super::bifrostlink::internal::update_forwarded::Request) -> Ty<'i> {
 	Ty {
 		index: ::core::clone::Clone::clone(&_0.index),
 		rtt: ::core::clone::Clone::clone(&_0.rtt),
-		path: super::super::super::super::address_array_inline_varint::view(&_0.path),
+		path: super::super::super::super::address_array_inline_varu32::view(&_0.path),
 	}
 }
 

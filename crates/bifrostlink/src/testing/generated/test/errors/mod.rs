@@ -112,9 +112,9 @@ impl Error {
 }
 
 pub mod method {
-	pub const OK_OR_SERVICE_ERR: u64 = 1;
-	pub const LOOKUP: u64 = 2;
-	pub const UNKNOWN_ERR: u64 = 3;
+	pub const OK_OR_SERVICE_ERR: u32 = 1;
+	pub const LOOKUP: u32 = 2;
+	pub const UNKNOWN_ERR: u32 = 3;
 }
 
 pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
@@ -128,7 +128,7 @@ pub trait Server<C: ::bifrostlink::Config>: Send + Sync + 'static {
 	fn lookup(
 		&self,
 		from: C::Address,
-		key: super::super::Varint,
+		key: super::super::Varu64,
 	) -> impl ::core::future::Future<
 		Output = ::core::result::Result<self::lookup::Response, self::lookup::Error>,
 	> + Send;
@@ -253,7 +253,7 @@ impl<C: ::bifrostlink::Config> Client<C> {
 
 	pub async fn lookup(
 		&self,
-		key: super::super::Varint,
+		key: super::super::Varu64,
 	) -> ::core::result::Result<self::lookup::Response, self::lookup::Error> {
 		let __request = self::lookup::Request { key };
 		self.remote

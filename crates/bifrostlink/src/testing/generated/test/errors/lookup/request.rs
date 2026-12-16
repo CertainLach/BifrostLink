@@ -4,22 +4,22 @@ use crate::pds::{Input, Output, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Request {
-	pub key: super::super::super::super::Varint,
+	pub key: super::super::super::super::Varu64,
 }
 
 pub fn serialize(_0: &Ty, output: &mut Output) -> Result<()> {
-	super::super::super::super::varint::serialize(&_0.key, output)?;
+	super::super::super::super::varu64::serialize(&_0.key, output)?;
 	Ok(())
 }
 
 pub fn deserialize(input: &mut Input) -> Result<Ty> {
 	input.expect(1)?;
-	let f_key = super::super::super::super::varint::deserialize(input)?;
+	let f_key = super::super::super::super::varu64::deserialize(input)?;
 	Ok(Ty { key: f_key })
 }
 
 pub fn size_of(_0: &Ty) -> usize {
-	super::super::super::super::varint::size_of(&_0.key)
+	super::super::super::super::varu64::size_of(&_0.key)
 }
 
 pub type Ty = Request;
