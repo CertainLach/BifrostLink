@@ -9,9 +9,7 @@ pub fn serialize<'i>(_0: &Ty<'i>, output: &mut Output) -> Result<()> {
 		&_0.len().try_into().map_err(|_| Error::InvalidValue)?,
 		output,
 	)?;
-	for b in _0.iter() {
-		super::super::u8::serialize(b, output)?;
-	}
+	output.write(_0);
 	Ok(())
 }
 

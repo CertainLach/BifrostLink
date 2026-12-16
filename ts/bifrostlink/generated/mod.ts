@@ -3,9 +3,11 @@
 // deno-lint-ignore-file
 export * as Address from "./Address.ts";
 export * as Address_array_inline_varint from "./Address_array_inline_varint.ts";
+export * as CarrierFrame from "./CarrierFrame.ts";
 export * as Header from "./Header.ts";
 export * as Header_request from "./Header_request.ts";
 export * as Header_response from "./Header_response.ts";
+export * as IteratorFrame from "./IteratorFrame.ts";
 export * as PipeAck from "./PipeAck.ts";
 export * as PipeCandidate from "./PipeCandidate.ts";
 export * as PipeCandidate_array_inline_varint from "./PipeCandidate_array_inline_varint.ts";
